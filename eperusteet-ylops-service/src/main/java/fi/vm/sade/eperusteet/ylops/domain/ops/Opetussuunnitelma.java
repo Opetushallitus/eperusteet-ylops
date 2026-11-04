@@ -407,6 +407,8 @@ public class Opetussuunnitelma extends AbstractAuditedEntity
             return KoulutustyyppiToteutus.AIPE;
         } else if (toteutus == null && KoulutusTyyppi.LUKIOKOULUTUS.equals(koulutustyyppi)) {
             return KoulutustyyppiToteutus.LOPS;
+        } else if (KoulutusTyyppi.TPO.equals(koulutustyyppi)) {
+            return KoulutustyyppiToteutus.TPO;
         } else {
             return toteutus;
         }
