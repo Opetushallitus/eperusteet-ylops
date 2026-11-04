@@ -1638,6 +1638,582 @@
         }
       }
     },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/vaiheet/{vaiheId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTaiteenalanVaihe",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "vaiheId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenalanVaiheDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "updateTaiteenalanVaihe",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "vaiheId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaiteenalanVaiheDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenalanVaiheDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "removeTaiteenalanVaihe",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "vaiheId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/vaiheet/{vaiheId}/opintokokonaisuudet" : {
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "addTaiteenOpintokokonaisuus",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "vaiheId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/tekstikappaleet/{tekstikappaleId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTpoTekstikappale",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TpoTekstikappaleDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "updateTpoTekstikappale",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TpoTekstikappaleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TpoTekstikappaleDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "removeTpoTekstikappale",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/tekstikappaleet/{tekstikappaleId}/versiot/{versio}/palauta" : {
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "palautaTpoTekstikappaleVersio",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "versio",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TpoTekstikappaleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/taiteenalat" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTaiteenalat",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TaiteenalaKevytDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "addTaiteenalat",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TaiteenalaKevytDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/taiteenalat/{taiteenalaId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTaiteenala",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "taiteenalaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenalaDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "updateTaiteenala",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "taiteenalaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaiteenalaDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenalaDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "removeTaiteenala",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "taiteenalaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/opintokokonaisuudet/{opintokokonaisuusId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTaiteenOpintokokonaisuus",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "opintokokonaisuusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "updateTaiteenOpintokokonaisuus",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "opintokokonaisuusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "removeTaiteenOpintokokonaisuus",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "opintokokonaisuusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/opetussuunnitelmat/{opsId}/oppiaineet" : {
       "get" : {
         "tags" : [ "Oppiaineet" ],
@@ -5987,6 +6563,214 @@
         }
       }
     },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/tekstikappaleet/{tekstikappaleId}/versiot" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTpoTekstikappaleVersiot",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RevisionKayttajaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/tekstikappaleet/{tekstikappaleId}/versiot/{versio}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTpoTekstikappaleVersio",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tekstikappaleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "versio",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TekstiKappaleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/rakenne" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getTaiteenalaRakenne",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SisaltoViiteKevytDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/peruste" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getPerusteTaiteenalat",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/peruste/vaiheet/{perusteenVaiheId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getPerusteTaiteenalaVaihe",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "perusteenVaiheId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaVaiheDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/peruste/taiteenalat/{perusteenTaiteenalaId}" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "getPerusteTaiteenala",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "perusteenTaiteenalaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/opetussuunnitelmat/{opsId}/peruste/tekstikappaleet" : {
       "get" : {
         "tags" : [ "Lops2019PerusteController" ],
@@ -9018,6 +9802,44 @@
         }
       }
     },
+    "/api/external/opetussuunnitelma/{opetussuunnitelmaId}/v{julkaisuRevisio}" : {
+      "get" : {
+        "tags" : [ "Julkinen" ],
+        "summary" : "Opetussuunnitelman tietyn julkaisuversion tietojen haku",
+        "operationId" : "getExternalOpetussuunnitelmaJulkaisuRevisio",
+        "parameters" : [ {
+          "name" : "opetussuunnitelmaId",
+          "in" : "path",
+          "description" : "Opetussuunnitelman id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "julkaisuRevisio",
+          "in" : "path",
+          "description" : "Opetussuunnitelman julkaisun revisio",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json;charset=UTF-8" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpetussuunnitelmaExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/external/opetussuunnitelma/{id}/peruste" : {
       "get" : {
         "tags" : [ "Julkinen" ],
@@ -9776,6 +10598,12 @@
               "type" : "string"
             }
           },
+          "kielikasvatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
           "vapaaTeksti" : {
             "type" : "object",
             "additionalProperties" : {
@@ -10437,7 +11265,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -10515,6 +11343,13 @@
           },
           "perusteenVaiheIdt" : {
             "uniqueItems" : true,
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "taiteenalat" : {
             "type" : "array",
             "items" : {
               "type" : "integer",
@@ -11103,7 +11938,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -11288,6 +12123,374 @@
             "type" : "string"
           }
         }
+      },
+      "PerusteTavoiteAlueDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tavoiteAlueTyyppi" : {
+            "type" : "string"
+          },
+          "otsikko" : {
+            "$ref" : "#/components/schemas/KoodiDto"
+          },
+          "tavoitteidenJohdanto" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "tavoitteet" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KoodiDto"
+            }
+          },
+          "keskeisetSisaltoalueet" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      },
+      "TaiteenOpintokokonaisuusKevytDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "laajuus" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "minimiLaajuus" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tavoitealueValinnat" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TavoitealueValintaDto"
+            }
+          }
+        }
+      },
+      "TaiteenalanVaiheDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "perusteenTaiteenalaVaiheId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "piilotettu" : {
+            "type" : "boolean"
+          },
+          "vapaatTekstit" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VapaatekstiPaikallinentarkennusDto"
+            }
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "readOnly" : true
+          },
+          "perusteenVaihe" : {
+            "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaVaiheDto"
+          },
+          "opintokokonaisuudet" : {
+            "type" : "array",
+            "readOnly" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusKevytDto"
+            }
+          }
+        }
+      },
+      "TavoitealueValintaDto" : {
+        "type" : "object",
+        "properties" : {
+          "tavoitealueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "koodiUri" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TpoPerusteenTaiteenalaVaiheDto" : {
+        "type" : "object",
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Laaja"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "laajuus" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "minimiLaajuus" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "laajuusYksikko" : {
+              "type" : "string",
+              "enum" : [ "OPINTOVIIKKO", "OSAAMISPISTE", "KURSSI", "OPINTOPISTE", "TUNTI" ]
+            },
+            "kuvaus" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "string"
+              }
+            },
+            "tavoitealueet" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/PerusteTavoiteAlueDto"
+              }
+            },
+            "vapaatTekstit" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+              }
+            }
+          }
+        } ]
+      },
+      "TaiteenOpintokokonaisuusDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "laajuus" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "minimiLaajuus" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kuvaus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "keskeisetSisallot" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "tavoitealueValinnat" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TavoitealueValintaDto"
+            }
+          }
+        }
+      },
+      "TpoTekstikappaleDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "piilotettu" : {
+            "type" : "boolean"
+          },
+          "naytaPerusteenTeksti" : {
+            "type" : "boolean"
+          },
+          "tekstiKappale" : {
+            "$ref" : "#/components/schemas/TekstiKappaleDto"
+          },
+          "perusteenOsaId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "readOnly" : true
+          },
+          "taiteenalaId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "readOnly" : true
+          },
+          "perusteenTekstikappale" : {
+            "$ref" : "#/components/schemas/TekstiKappaleDto"
+          },
+          "perusteestaPoistettu" : {
+            "type" : "boolean",
+            "readOnly" : true
+          },
+          "alkuperaiset" : {
+            "type" : "array",
+            "readOnly" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/TekstiKappaleDto"
+            }
+          }
+        }
+      },
+      "TaiteenalaKevytDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "perusteenTaiteenalaId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "vaiheet" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaiteenalanVaiheKevytDto"
+            }
+          }
+        }
+      },
+      "TaiteenalanVaiheKevytDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "perusteenTaiteenalaVaiheId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "piilotettu" : {
+            "type" : "boolean"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "opintokokonaisuudet" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaiteenOpintokokonaisuusKevytDto"
+            }
+          }
+        }
+      },
+      "TaiteenalaDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "perusteenTaiteenalaId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paikallinenTarkennus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "readOnly" : true
+          },
+          "perusteenTaiteenala" : {
+            "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaDto"
+          },
+          "vaiheet" : {
+            "type" : "array",
+            "readOnly" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/TaiteenalanVaiheKevytDto"
+            }
+          }
+        }
+      },
+      "TpoPerusteenTaiteenalaDto" : {
+        "type" : "object",
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/Laaja"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "teksti" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "string"
+              }
+            },
+            "kasvatus" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "yhteisetOpinnot" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "teemaopinnot" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "aikuistenOpetus" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "tyotavatOpetuksessa" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "oppimisenArviointiOpetuksessa" : {
+              "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+            },
+            "vapaatTekstit" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/PerusteKevytTekstiKappaleDto"
+              }
+            }
+          }
+        } ]
       },
       "UnwrappedOpsOppiaineDto" : {
         "type" : "object",
@@ -12077,7 +13280,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -12289,7 +13492,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -12917,6 +14120,50 @@
           "sisalto" : {
             "$ref" : "#/components/schemas/TekstiKappaleViiteDto"
           }
+        }
+      },
+      "Laaja" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "luotu" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "muokattu" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "muokkaaja" : {
+            "type" : "string"
+          },
+          "muokkaajanNimi" : {
+            "type" : "string"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "tila" : {
+            "type" : "string"
+          },
+          "tunniste" : {
+            "type" : "string"
+          },
+          "koodi" : {
+            "$ref" : "#/components/schemas/KoodiDto"
+          },
+          "osanTyyppi" : {
+            "type" : "string"
+          }
+        },
+        "discriminator" : {
+          "propertyName" : "osanTyyppi"
         }
       },
       "Lops2019LaajaAlainenOsaaminenDto" : {
@@ -13673,6 +14920,12 @@
               "type" : "string"
             }
           },
+          "kielikasvatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
           "vapaaTeksti" : {
             "type" : "object",
             "additionalProperties" : {
@@ -13825,7 +15078,7 @@
           },
           "toteutus" : {
             "type" : "string",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "korvattavatDiaarinumerot" : {
             "uniqueItems" : true,
@@ -14212,7 +15465,7 @@
         "type" : "object",
         "properties" : {
           "sisalto" : {
-            "$ref" : "#/components/schemas/TekstiKappaleViiteDto"
+            "$ref" : "#/components/schemas/TpoSisaltoViiteDto"
           }
         }
       },
@@ -14231,6 +15484,30 @@
           },
           "perusteenOsa" : {
             "$ref" : "#/components/schemas/TekstiKappaleDto"
+          }
+        }
+      },
+      "TpoSisaltoViiteDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "perusteenOsa" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TekstiKappaleDto"
+            }, {
+              "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaDto"
+            }, {
+              "$ref" : "#/components/schemas/TpoPerusteenTaiteenalaVaiheDto"
+            } ]
+          },
+          "lapset" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TpoSisaltoViiteDto"
+            }
           }
         }
       },
@@ -14274,7 +15551,7 @@
           },
           "toteutus" : {
             "type" : "string",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           }
         },
         "description" : "Opetussuunnitelman perusteen tiedot julkaisuhetken version mukaan."
@@ -14475,6 +15752,41 @@
           "tekstiKappale" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "SisaltoViiteKevytDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tyyppi" : {
+            "type" : "string",
+            "enum" : [ "JUURI", "TAITEENALA", "TAITEENALAN_VAIHE", "TEKSTIKAPPALE", "TAITEEN_OPINTOKOKONAISUUS" ]
+          },
+          "perusteenOsaId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "piilotettu" : {
+            "type" : "boolean"
+          },
+          "perusteestaPoistettu" : {
+            "type" : "boolean"
+          },
+          "lapset" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SisaltoViiteKevytDto"
+            }
           }
         }
       },
@@ -14900,7 +16212,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -15053,7 +16365,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe" ]
+            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe", "taiteenala", "taiteenalanvaihe", "taiteenopintokokonaisuus", "uusi_taiteenala", "uusi_opintokokonaisuus", "tpo_tekstikappale" ]
           },
           "meta" : {
             "type" : "object",
@@ -15209,7 +16521,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -15273,6 +16585,11 @@
           },
           "tekstit" : {
             "$ref" : "#/components/schemas/Puu"
+          },
+          "julkaisuRevisio" : {
+            "type" : "integer",
+            "description" : "Palautetun opetussuunnitelman julkaisun versionumero. Kenttä puuttuu, jos palautettu sisältö ei ole julkaisu (esim. esikatselu).",
+            "format" : "int32"
           }
         },
         "description" : "Julkaistun opetussuunnitelman sisältö julkiseen rajapintaan."
@@ -15420,7 +16737,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "paatospaivamaara" : {
             "type" : "string",
@@ -15579,18 +16896,18 @@
           "sort" : {
             "$ref" : "#/components/schemas/SortObject"
           },
-          "paged" : {
-            "type" : "boolean"
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "pageNumber" : {
             "type" : "integer",
             "format" : "int32"
           },
-          "pageSize" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "unpaged" : {
+            "type" : "boolean"
+          },
+          "paged" : {
             "type" : "boolean"
           }
         }
@@ -16265,7 +17582,7 @@
           "toteutus" : {
             "type" : "string",
             "description" : "Koulutustyypin toteutusmalli (esim. `perusopetus`, `lops2019`).",
-            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "LOPS", "LOPS2019", "AIPE" ]
+            "enum" : [ "YKSINKERTAINEN", "PERUSOPETUS", "TPO", "TPO2026", "LOPS", "LOPS2019", "AIPE" ]
           },
           "julkaisuaika" : {
             "type" : "string",
@@ -16348,7 +17665,7 @@
           },
           "kohde" : {
             "type" : "string",
-            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe" ]
+            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe", "taiteenala", "taiteenalanvaihe", "taiteenopintokokonaisuus", "uusi_taiteenala", "uusi_opintokokonaisuus", "tpo_tekstikappale" ]
           },
           "luotu" : {
             "type" : "string",
@@ -16380,7 +17697,7 @@
         "properties" : {
           "kohde" : {
             "type" : "string",
-            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe" ]
+            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe", "taiteenala", "taiteenalanvaihe", "taiteenopintokokonaisuus", "uusi_taiteenala", "uusi_opintokokonaisuus", "tpo_tekstikappale" ]
           },
           "kohdeId" : {
             "type" : "integer",
@@ -16415,7 +17732,7 @@
           },
           "kohde" : {
             "type" : "string",
-            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe" ]
+            "enum" : [ "root", "tiedot", "viite", "uusi_tekstikappale", "liitteet", "liite", "laajaalaiset", "laajaalainen", "oppiaineet", "oppimaarat", "oppiaine", "poppiaine", "lukiooppiaineet_2015", "lukiooppimaarat_2015", "lukiooppiaine_2015", "lukiokurssit", "lukiokurssi", "moduulit", "moduuli", "opintojaksot", "opintojakso", "uusi_opintojakso", "uusi_paikallinen_oppiaine", "opetussuunnitelma", "opetussuunnitelma_rakenne", "termi", "kommentti", "perusopetusoppiaineet", "perusopetusoppiaine", "perusopetuspaikallinenoppiaine", "valinnaisetoppiaineet", "vuosiluokkakokonaisuus", "oppiaineenvuosiluokka", "paikallinenoppiainevuosiluokka", "uusi_oppimaara", "tavoitteet_sisallot_arviointi", "tavoitteet_ja_sisallot", "peruste", "aipevaihe", "aipeoppiaine", "aipeoppimaara", "aipekurssi", "uusi_vaihe", "taiteenala", "taiteenalanvaihe", "taiteenopintokokonaisuus", "uusi_taiteenala", "uusi_opintokokonaisuus", "tpo_tekstikappale" ]
           },
           "luotu" : {
             "type" : "string",

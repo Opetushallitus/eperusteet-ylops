@@ -51,6 +51,14 @@ public class Validointi {
         return this;
     }
 
+    public Validointi addHuomio(Virhe huomio) {
+        if (sisaltaaVirheen(this.huomiot, huomio)) {
+            return this;
+        }
+        this.huomiot.add(huomio);
+        return this;
+    }
+
     public Validointi virhe(String kuvaus, NavigationNodeDto navigationNode) {
         if (sisaltaaVirheen(this.virheet, new Virhe(kuvaus, navigationNode))) {
             return this;
