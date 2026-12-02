@@ -413,6 +413,8 @@ public class OrganisaatioServiceImpl implements OrganisaatioService {
                 .map(kunta -> client.getKoulutustoimijat(kunta))
                 .map(orgs -> orgs.stream())
                 .flatMap(x -> x)
+                .collect(Collectors.toMap(OrganisaatioLaajaDto::getOid, toimija -> toimija, (toimija1, toimija2) -> toimija1))
+                .values().stream()
                 .filter(toimija -> toimija.getOrganisaatiotyypit() != null && toimija.getChildren() != null)
                 .filter(toimija -> toimija.getOrganisaatiotyypit().contains(KOULUTUSTOIMIJA_ORGANISAATIO_TYYPPI))
                 .map(toimija -> {
