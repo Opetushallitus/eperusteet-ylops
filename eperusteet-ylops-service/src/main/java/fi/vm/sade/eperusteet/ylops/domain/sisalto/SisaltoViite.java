@@ -31,10 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * Opetussuunnitelman sisältörakenteen solmu (vrt. eperusteet-amosaa SisaltoViite). Solmulla on tyyppi, viittaus
- * perusteen osaan sekä tyypin mukainen sisältö. Lasten järjestys ja vanhempi tallennetaan vanhemman lapset-listan kautta.
- */
 @Entity
 @Audited
 @Table(name = "sisaltoviite")
@@ -120,9 +116,6 @@ public class SisaltoViite extends AbstractAuditedReferenceableEntity implements 
         this.tyyppi = tyyppi;
     }
 
-    /**
-     * Lisää lapsen annettuun kohtaan. Indeksi rajataan lapsilistan kokoon.
-     */
     public void addLapsi(SisaltoViite lapsi, int indeksi) {
         lapsi.vanhempi = this;
         lapsi.owner = this.owner;
@@ -146,9 +139,6 @@ public class SisaltoViite extends AbstractAuditedReferenceableEntity implements 
         return root;
     }
 
-    /**
-     * Lähin ylempi solmu annettua tyyppiä (tai solmu itse).
-     */
     public SisaltoViite getYlin(SisaltoTyyppi haettava) {
         SisaltoViite solmu = this;
         while (solmu != null && solmu.getTyyppi() != haettava) {

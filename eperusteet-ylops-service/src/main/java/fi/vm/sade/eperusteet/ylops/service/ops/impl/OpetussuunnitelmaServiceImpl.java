@@ -1170,7 +1170,7 @@ public class OpetussuunnitelmaServiceImpl implements OpetussuunnitelmaService {
                 ops = opetussuunnitelmaRepository.save(ops);
                 luoOpsPohjastaAipe(pohja, ops, opetussuunnitelmaLuontiDto);
             }
-            else if (KoulutustyyppiToteutus.TPO.equals(ops.getToteutus())) {
+            else if (KoulutustyyppiToteutus.TPO2026.equals(ops.getToteutus())) {
                 luoOpsPohjasta(pohja, ops, opetussuunnitelmaLuontiDto.getLuontityyppi());
                 ops = opetussuunnitelmaRepository.save(ops);
                 lisaaTaiteenalat(pohja, ops, opetussuunnitelmaLuontiDto);
@@ -1876,7 +1876,7 @@ public class OpetussuunnitelmaServiceImpl implements OpetussuunnitelmaService {
             if (KoulutusTyyppi.PERUSOPETUS.equals(peruste.getKoulutustyyppi())) {
                 viiteDto = peruste.getPerusopetus().getSisalto();
             } else if (KoulutusTyyppi.TPO.equals(peruste.getKoulutustyyppi())) {
-                viiteDto = peruste.getTpo().getTekstiKappaleViiteSisalto();
+                viiteDto = peruste.getTekstiKappaleViiteSisalto();
             } else if (KoulutusTyyppi.VARHAISKASVATUS.equals(peruste.getKoulutustyyppi()) || KoulutusTyyppi.ESIOPETUS.equals(peruste.getKoulutustyyppi())) {
                 viiteDto = peruste.getEsiopetus().getSisalto();
             }
@@ -1940,7 +1940,9 @@ public class OpetussuunnitelmaServiceImpl implements OpetussuunnitelmaService {
         opetussuunnitelmaDto.setPohja(mapper.map(ops.getPohja(), OpetussuunnitelmaNimiDto.class));
 
         // EP-1611
-        if (ops.getKoulutustyyppi().isYksinkertainen() && ops.getTyyppi().equals(Tyyppi.POHJA)) {
+        if (ops.getKoulutustyyppi().isYksinkertainen()
+                && !KoulutustyyppiToteutus.TPO2026.equals(ops.getToteutus())
+                && ops.getTyyppi().equals(Tyyppi.POHJA)) {
 
             // Tarkistetaan perusteen perusteen olemassaolo
             final String diaarinumero = opetussuunnitelmaDto.getPerusteenDiaarinumero();

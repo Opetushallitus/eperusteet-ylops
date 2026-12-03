@@ -2110,6 +2110,26 @@
         }
       }
     },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/sisalto/lisaaPuuttuvat" : {
+      "post" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "lisaaPuuttuvatTpoSisallot",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/opintokokonaisuudet/{opintokokonaisuusId}" : {
       "get" : {
         "tags" : [ "Taiteenperusopetus" ],
@@ -6637,6 +6657,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/TekstiKappaleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opetussuunnitelmat/{opsId}/taiteenperusopetus/sisalto/onkoPuuttuvia" : {
+      "get" : {
+        "tags" : [ "Taiteenperusopetus" ],
+        "operationId" : "onkoPuuttuviaTpoSisaltoja",
+        "parameters" : [ {
+          "name" : "opsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "boolean"
                 }
               }
             }
@@ -13124,6 +13171,9 @@
           "inputStream" : {
             "type" : "object"
           },
+          "submittedFileName" : {
+            "type" : "string"
+          },
           "contentType" : {
             "type" : "string"
           },
@@ -13132,9 +13182,6 @@
             "items" : {
               "type" : "string"
             }
-          },
-          "submittedFileName" : {
-            "type" : "string"
           }
         }
       },
@@ -16896,6 +16943,9 @@
           "sort" : {
             "$ref" : "#/components/schemas/SortObject"
           },
+          "unpaged" : {
+            "type" : "boolean"
+          },
           "pageSize" : {
             "type" : "integer",
             "format" : "int32"
@@ -16903,9 +16953,6 @@
           "pageNumber" : {
             "type" : "integer",
             "format" : "int32"
-          },
-          "unpaged" : {
-            "type" : "boolean"
           },
           "paged" : {
             "type" : "boolean"

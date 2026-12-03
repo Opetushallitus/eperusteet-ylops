@@ -51,6 +51,16 @@ public class TaiteenperusopetusController {
         return taiteenperusopetusService.getRakenne(opsId);
     }
 
+    @RequestMapping(value = "/sisalto/onkoPuuttuvia", method = RequestMethod.GET)
+    public boolean onkoPuuttuviaTpoSisaltoja(@PathVariable final Long opsId) {
+        return taiteenperusopetusService.onkoPuuttuviaSisaltoja(opsId);
+    }
+
+    @RequestMapping(value = "/sisalto/lisaaPuuttuvat", method = RequestMethod.POST)
+    public void lisaaPuuttuvatTpoSisallot(@PathVariable final Long opsId) {
+        taiteenperusopetusService.lisaaPuuttuvatSisallot(opsId);
+    }
+
     @RequestMapping(value = "/taiteenalat", method = RequestMethod.GET)
     public List<TaiteenalaKevytDto> getTaiteenalat(@PathVariable final Long opsId) {
         return taiteenperusopetusService.getTaiteenalat(opsId);
