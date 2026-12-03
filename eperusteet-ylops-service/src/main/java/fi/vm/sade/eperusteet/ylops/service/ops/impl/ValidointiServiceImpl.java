@@ -15,7 +15,10 @@ import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Oppiaineenvuosiluokkakokonais
 import fi.vm.sade.eperusteet.ylops.domain.ops.Opetussuunnitelma;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsOppiaine;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsVuosiluokkakokonaisuus;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoTyyppi;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoViite;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Tekstiosa;
+import fi.vm.sade.eperusteet.ylops.domain.tpo.TaiteenOpintokokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.vuosiluokkakokonaisuus.Vuosiluokkakokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Kieli;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.LokalisoituTeksti;
@@ -41,6 +44,7 @@ import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OpintojaksoReposi
 import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OppiaineRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.JulkaisuRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.OpetussuunnitelmaRepository;
+import fi.vm.sade.eperusteet.ylops.repository.sisalto.SisaltoViiteRepository;
 import fi.vm.sade.eperusteet.ylops.service.exception.BusinessRuleViolationException;
 import fi.vm.sade.eperusteet.ylops.service.external.EperusteetService;
 import fi.vm.sade.eperusteet.ylops.service.external.KoodistoService;
@@ -101,6 +105,9 @@ public class ValidointiServiceImpl implements ValidointiService {
 
     @Autowired
     private DtoMapper mapper;
+
+    @Autowired
+    private SisaltoViiteRepository sisaltoViiteRepository;
 
     @Autowired
     private KoodistoService koodistoService;
@@ -192,11 +199,45 @@ public class ValidointiServiceImpl implements ValidointiService {
                     .forEach(oa -> validoiOppiaine(validointi, ops, oa, julkaisukielet));
         }
 
-        if (KoulutustyyppiToteutus.TPO.equals(ops.getToteutus())) {
+        if (KoulutustyyppiToteutus.TPO2026.equals(ops.getToteutus())) {
             validoiTaiteenalanVaiheidenLaajuudet(ops, validointi);
+            validoiTaiteenOpintokokonaisuudet(ops, julkaisukielet, validointi);
         }
 
         return Collections.singletonList(validointi);
+    }
+
+    private void validoiTaiteenOpintokokonaisuudet(Opetussuunnitelma ops, Set<Kieli> julkaisukielet, Validointi validointi) {
+        SisaltoViite root = sisaltoViiteRepository.findRoot(ops.getId());
+        if (root == null) {
+            return;
+        }
+
+        root.alipuu()
+                .filter(solmu -> solmu.getTyyppi() == SisaltoTyyppi.TAITEEN_OPINTOKOKONAISUUS)
+                .forEach(solmu -> {
+                    SisaltoViite vaihe = solmu.getYlin(SisaltoTyyppi.TAITEENALAN_VAIHE);
+                    if (vaihe != null && vaihe.isPiilotettu()) {
+                        return;
+                    }
+
+                    SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
+                    TaiteenOpintokokonaisuus opintokokonaisuus = solmu.getOpintokokonaisuus();
+                    NavigationNodeDto node = NavigationNodeDto.of(
+                                    NavigationType.taiteenopintokokonaisuus,
+                                    mapper.map(opintokokonaisuus.getNimi(), LokalisoituTekstiDto.class),
+                                    solmu.getId())
+                            .meta("taiteenalaId", taiteenala != null ? taiteenala.getId() : null)
+                            .meta("vaiheId", vaihe != null ? vaihe.getId() : null);
+
+                    validoiLokalisoituTeksti("nimi-oltava-kaikilla-julkaisukielilla", validointi, julkaisukielet, opintokokonaisuus.getNimi(), node);
+                    if (opintokokonaisuus.getKuvaus() != null) {
+                        validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKuvaus(), node);
+                    }
+                    if (opintokokonaisuus.getKeskeisetSisallot() != null) {
+                        validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKeskeisetSisallot(), node);
+                    }
+                });
     }
 
     private void validoiTaiteenalanVaiheidenLaajuudet(Opetussuunnitelma ops, Validointi validointi) {

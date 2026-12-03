@@ -16,10 +16,6 @@ import org.springframework.security.core.parameters.P;
 
 import java.util.List;
 
-/**
- * Taiteen perusopetuksen taiteenalarakenne. Taiteenalat, vaiheet, opintokokonaisuudet ja taiteenalojen
- * tekstikappaleet ovat SisaltoViite-puun solmuja, ja niitä osoitetaan solmun id:llä.
- */
 public interface TaiteenperusopetusService {
 
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'LUKU')")
@@ -31,11 +27,14 @@ public interface TaiteenperusopetusService {
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'LUKU')")
     TpoPerusteenTaiteenalaVaiheDto getPerusteVaihe(@P("opsId") Long opsId, Long perusteenVaiheId);
 
-    /**
-     * Taiteenalarakenne navigaatiota varten. Synkronoi taiteenaloihin perusteeseen lisätyt tekstikappaleet ja vaiheet.
-     */
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'LUKU')")
     SisaltoViiteKevytDto getRakenne(@P("opsId") Long opsId);
+
+    @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'LUKU')")
+    boolean onkoPuuttuviaSisaltoja(@P("opsId") Long opsId);
+
+    @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'MUOKKAUS')")
+    void lisaaPuuttuvatSisallot(@P("opsId") Long opsId);
 
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'LUKU')")
     List<TaiteenalaKevytDto> getTaiteenalat(@P("opsId") Long opsId);
@@ -43,11 +42,6 @@ public interface TaiteenperusopetusService {
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'MUOKKAUS')")
     List<TaiteenalaKevytDto> addTaiteenalat(@P("opsId") Long opsId, List<Long> perusteenTaiteenalaIdt);
 
-    /**
-     * Kopioi pohjan taiteenalat alipuineen opetussuunnitelmaan.
-     *
-     * @return kopioitujen taiteenalojen perusteen taiteenala-id:t
-     */
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'MUOKKAUS')")
     List<Long> kopioiTaiteenalat(@P("opsId") Long opsId, Long pohjaId, List<Long> perusteenTaiteenalaIdt);
 
@@ -87,9 +81,6 @@ public interface TaiteenperusopetusService {
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'MUOKKAUS')")
     TpoTekstikappaleDto updateTekstikappale(@P("opsId") Long opsId, Long tekstikappaleId, TpoTekstikappaleDto dto);
 
-    /**
-     * Poistaa perusteesta poistetun tekstikappaleen. Perusteessa olevia tekstikappaleita ei voi poistaa.
-     */
     @PreAuthorize("hasPermission(#opsId, 'opetussuunnitelma', 'MUOKKAUS')")
     void removeTekstikappale(@P("opsId") Long opsId, Long tekstikappaleId);
 

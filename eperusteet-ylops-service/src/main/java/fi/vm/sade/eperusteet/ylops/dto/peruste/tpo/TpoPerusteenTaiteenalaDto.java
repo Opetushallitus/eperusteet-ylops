@@ -29,9 +29,6 @@ public class TpoPerusteenTaiteenalaDto extends PerusteenOsaDto.Laaja {
     @JsonIgnore
     private List<TpoPerusteenTaiteenalaVaiheDto> vaiheet = new ArrayList<>();
 
-    /**
-     * Perusteen taiteenalan lapsiviitteet (tekstikappaleet ja vaiheet) perusteen järjestyksessä.
-     */
     @JsonIgnore
     private List<TpoSisaltoViiteDto> lapset = new ArrayList<>();
 }
