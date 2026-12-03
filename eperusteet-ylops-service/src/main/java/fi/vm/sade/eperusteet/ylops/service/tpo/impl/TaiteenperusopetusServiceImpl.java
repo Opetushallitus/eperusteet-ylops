@@ -57,6 +57,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -97,9 +98,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
     @Autowired
     private OpetussuunnitelmanMuokkaustietoService muokkaustietoService;
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Peruste
-
     @Override
     public List<TpoPerusteenTaiteenalaDto> getPerusteTaiteenalat(Long opsId) {
         return getPerusteTaiteenalat(getOps(opsId));
@@ -117,9 +115,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
                 "Perusteen vaihetta ei löytynyt");
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Rakenne ja taiteenalat
-
     @Override
     public SisaltoViiteKevytDto getRakenne(Long opsId) {
         Opetussuunnitelma ops = getOps(opsId);
@@ -127,9 +122,7 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         if (root == null) {
             return new SisaltoViiteKevytDto(null, SisaltoTyyppi.JUURI, null, null, false, false, new ArrayList<>());
         }
-        List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(ops);
-        synkronoi(root, perusteTaiteenalat);
-        return toKevyt(root, null, perusteTaiteenalat);
+        return toKevyt(root, null, getPerusteTaiteenalat(ops));
     }
 
     @Override
@@ -140,7 +133,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
             return new ArrayList<>();
         }
         List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(ops);
-        synkronoi(root, perusteTaiteenalat);
         return lapset(root, SisaltoTyyppi.TAITEENALA)
                 .map(taiteenala -> toTaiteenalaKevytDto(taiteenala, findById(perusteTaiteenalat, taiteenala.getPerusteenOsaId())))
                 .collect(Collectors.toList());
@@ -165,7 +157,7 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
             SisaltoViite taiteenala = new SisaltoViite(ops, SisaltoTyyppi.TAITEENALA);
             taiteenala.setPerusteenOsaId(perusteenTaiteenalaId);
             taiteenala.setTaiteenala(new Taiteenala());
-            lisaaPuuttuvat(ops, taiteenala, perusteTaiteenala.getLapset(), new HashMap<>());
+            lisaaPuuttuvat(ops, taiteenala, perusteTaiteenala.getLapset(), new HashMap<>(), new ArrayList<>());
             root.addLapsi(taiteenala, taiteenalanSijainti(root, perusteenTaiteenalaId, perusteTaiteenalat));
             lisatyt.add(taiteenala);
         }
@@ -201,8 +193,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
     public TaiteenalaDto getTaiteenala(Long opsId, Long taiteenalaId) {
         SisaltoViite taiteenala = requireSolmu(opsId, taiteenalaId, SisaltoTyyppi.TAITEENALA);
         List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(taiteenala.getOwner());
-        synkronoi(taiteenala.getRoot(), perusteTaiteenalat);
-
         TpoPerusteenTaiteenalaDto perusteTaiteenala = findById(perusteTaiteenalat, taiteenala.getPerusteenOsaId());
         TaiteenalaDto dto = new TaiteenalaDto();
         dto.setId(taiteenala.getId());
@@ -230,9 +220,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         addMuokkaustieto(opsId, taiteenala, nimi(perusteTaiteenala(taiteenala)), MuokkausTapahtuma.POISTO);
         poista(taiteenala);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------
-    // Vaiheet
 
     @Override
     public TaiteenalanVaiheDto getVaihe(Long opsId, Long vaiheId) {
@@ -297,9 +284,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         return getVaihe(opsId, vaiheId);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Opintokokonaisuudet
-
     @Override
     public TaiteenOpintokokonaisuusDto addOpintokokonaisuus(Long opsId, Long vaiheId, TaiteenOpintokokonaisuusDto dto) {
         SisaltoViite vaihe = requireSolmu(opsId, vaiheId, SisaltoTyyppi.TAITEENALAN_VAIHE);
@@ -336,8 +320,34 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         poista(solmu);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Tekstikappaleet
+    @Override
+    public TpoTekstikappaleDto addTekstikappale(Long opsId, Long taiteenalaId, Long vanhempiId, TpoTekstikappaleDto dto) {
+        SisaltoViite taiteenala = requireSolmu(opsId, taiteenalaId, SisaltoTyyppi.TAITEENALA);
+        SisaltoViite vanhempi = taiteenala;
+        if (vanhempiId != null && !Objects.equals(vanhempiId, taiteenalaId)) {
+            vanhempi = requireSolmu(opsId, vanhempiId, SisaltoTyyppi.TEKSTIKAPPALE);
+            if (vanhempi.getYlin(SisaltoTyyppi.TAITEENALA) != taiteenala) {
+                throw new NotExistsException("sisaltoa-ei-loytynyt");
+            }
+        }
+        sisaltoViiteRepository.lock(taiteenala.getRoot());
+
+        TekstiKappale tekstiKappale = new TekstiKappale();
+        if (dto != null && dto.getTekstiKappale() != null) {
+            tekstiKappale.setNimi(mapper.map(dto.getTekstiKappale().getNimi(), LokalisoituTeksti.class));
+            tekstiKappale.setTeksti(mapper.map(dto.getTekstiKappale().getTeksti(), LokalisoituTeksti.class));
+        }
+        tekstiKappale.setTila(Tila.LUONNOS);
+        tekstiKappale.setValmis(false);
+
+        SisaltoViite solmu = new SisaltoViite(taiteenala.getOwner(), SisaltoTyyppi.TEKSTIKAPPALE);
+        solmu.setTekstiKappale(tekstiKappaleRepository.save(tekstiKappale));
+        vanhempi.addLapsi(solmu);
+        sisaltoViiteRepository.flush();
+
+        addMuokkaustieto(opsId, solmu, solmu.getNimi(), MuokkausTapahtuma.LUONTI);
+        return getTekstikappale(opsId, solmu.getId());
+    }
 
     @Override
     public TpoTekstikappaleDto getTekstikappale(Long opsId, Long tekstikappaleId) {
@@ -366,8 +376,10 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         TekstiKappale tekstiKappale = solmu.getTekstiKappale();
         tekstiKappaleRepository.lock(tekstiKappale);
         if (dto.getTekstiKappale() != null) {
-            // Nimi tulee perusteesta, joten vain teksti on muokattavissa
             tekstiKappale.setTeksti(mapper.map(dto.getTekstiKappale().getTeksti(), LokalisoituTeksti.class));
+            if (solmu.getPerusteenOsaId() == null && dto.getTekstiKappale().getNimi() != null) {
+                tekstiKappale.setNimi(mapper.map(dto.getTekstiKappale().getNimi(), LokalisoituTeksti.class));
+            }
             tekstiKappale.updateMuokkaustiedot();
             tekstiKappaleRepository.save(tekstiKappale);
         }
@@ -429,9 +441,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         return getTekstikappale(opsId, tekstikappaleId);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Export
-
     @Override
     public TpoSisaltoExportDto getExportSisalto(Long opsId) {
         Opetussuunnitelma ops = getOps(opsId);
@@ -440,9 +449,7 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         if (root == null) {
             return dto;
         }
-        List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(ops);
-        synkronoi(root, perusteTaiteenalat);
-        dto.setSisalto(toExportDto(root, perusteTaiteenalat));
+        dto.setSisalto(toExportDto(root, getPerusteTaiteenalat(ops)));
         return dto;
     }
 
@@ -493,7 +500,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
             }
         }
 
-        // Piilotetut solmut eivät näy julkaisussa
         dto.setLapset(solmu.getLapset().stream()
                 .filter(lapsi -> !lapsi.isPiilotettu())
                 .map(lapsi -> toExportDto(lapsi, perusteTaiteenalat))
@@ -501,35 +507,68 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
         return dto;
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Synkronointi perusteesta
-
-    /**
-     * Lisää taiteenaloihin perusteeseen lisätyt tekstikappaleet ja vaiheet perusteen mukaiselle paikalle. Perusteesta
-     * poistettuja solmuja ei poisteta, jotta paikalliset tarkennukset säilyvät.
-     */
-    private void synkronoi(SisaltoViite root, List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat) {
-        boolean lisatty = false;
-        for (SisaltoViite taiteenala : lapset(root, SisaltoTyyppi.TAITEENALA).collect(Collectors.toList())) {
+    @Override
+    @Transactional(readOnly = true)
+    public boolean onkoPuuttuviaSisaltoja(Long opsId) {
+        Opetussuunnitelma ops = getOps(opsId);
+        SisaltoViite root = sisaltoViiteRepository.findRoot(opsId);
+        if (root == null) {
+            return false;
+        }
+        List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(ops);
+        return lapset(root, SisaltoTyyppi.TAITEENALA).anyMatch(taiteenala -> {
             TpoPerusteenTaiteenalaDto perusteTaiteenala = findById(perusteTaiteenalat, taiteenala.getPerusteenOsaId());
             if (perusteTaiteenala == null) {
-                continue;
+                return false;
             }
-            Map<Long, SisaltoViite> olemassaolevat = taiteenala.alipuu()
-                    .filter(solmu -> solmu != taiteenala && solmu.getPerusteenOsaId() != null)
-                    .collect(Collectors.toMap(SisaltoViite::getPerusteenOsaId, solmu -> solmu, (a, b) -> a));
-            lisatty |= lisaaPuuttuvat(root.getOwner(), taiteenala, perusteTaiteenala.getLapset(), olemassaolevat);
-        }
-        if (lisatty) {
-            sisaltoViiteRepository.flush();
-        }
+            Set<Long> olemassaolevat = olemassaolevat(taiteenala).keySet();
+            return synkronoitavat(perusteTaiteenala.getLapset())
+                    .anyMatch(osa -> !olemassaolevat.contains(osa.getId()));
+        });
     }
 
-    private boolean lisaaPuuttuvat(Opetussuunnitelma ops,
-                                   SisaltoViite vanhempi,
-                                   List<TpoSisaltoViiteDto> perusteenLapset,
-                                   Map<Long, SisaltoViite> olemassaolevat) {
-        boolean lisatty = false;
+    @Override
+    public void lisaaPuuttuvatSisallot(Long opsId) {
+        Opetussuunnitelma ops = getOps(opsId);
+        SisaltoViite root = sisaltoViiteRepository.findRoot(opsId);
+        if (root == null) {
+            return;
+        }
+        sisaltoViiteRepository.lock(root);
+        List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat = getPerusteTaiteenalat(ops);
+        List<Map.Entry<SisaltoViite, LokalisoituTeksti>> lisatyt = new ArrayList<>();
+        for (SisaltoViite taiteenala : lapset(root, SisaltoTyyppi.TAITEENALA).collect(Collectors.toList())) {
+            TpoPerusteenTaiteenalaDto perusteTaiteenala = findById(perusteTaiteenalat, taiteenala.getPerusteenOsaId());
+            if (perusteTaiteenala != null) {
+                lisaaPuuttuvat(ops, taiteenala, perusteTaiteenala.getLapset(), olemassaolevat(taiteenala), lisatyt);
+            }
+        }
+        if (lisatyt.isEmpty()) {
+            return;
+        }
+        sisaltoViiteRepository.flush();
+        lisatyt.forEach(lisatty -> addMuokkaustieto(opsId, lisatty.getKey(), lisatty.getValue(), MuokkausTapahtuma.LUONTI));
+    }
+
+    private Map<Long, SisaltoViite> olemassaolevat(SisaltoViite taiteenala) {
+        return taiteenala.alipuu()
+                .filter(solmu -> solmu != taiteenala && solmu.getPerusteenOsaId() != null)
+                .collect(Collectors.toMap(SisaltoViite::getPerusteenOsaId, solmu -> solmu, (a, b) -> a, HashMap::new));
+    }
+
+    private Stream<PerusteenOsaDto.Laaja> synkronoitavat(List<TpoSisaltoViiteDto> perusteenLapset) {
+        return Optional.ofNullable(perusteenLapset).orElse(Collections.emptyList()).stream()
+                .filter(lapsi -> lapsi.getPerusteenOsa() != null && tyyppi(lapsi.getPerusteenOsa()) != null)
+                .flatMap(lapsi -> tyyppi(lapsi.getPerusteenOsa()) == SisaltoTyyppi.TEKSTIKAPPALE
+                        ? Stream.concat(Stream.of(lapsi.getPerusteenOsa()), synkronoitavat(lapsi.getLapset()))
+                        : Stream.of(lapsi.getPerusteenOsa()));
+    }
+
+    private void lisaaPuuttuvat(Opetussuunnitelma ops,
+                                SisaltoViite vanhempi,
+                                List<TpoSisaltoViiteDto> perusteenLapset,
+                                Map<Long, SisaltoViite> olemassaolevat,
+                                List<Map.Entry<SisaltoViite, LokalisoituTeksti>> lisatyt) {
         int sijainti = 0;
         for (TpoSisaltoViiteDto perusteenLapsi : Optional.ofNullable(perusteenLapset).orElse(Collections.emptyList())) {
             PerusteenOsaDto.Laaja osa = perusteenLapsi.getPerusteenOsa();
@@ -543,16 +582,15 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
                 solmu = uusiSolmu(ops, tyyppi, osa);
                 vanhempi.addLapsi(solmu, sijainti);
                 olemassaolevat.put(osa.getId(), solmu);
-                lisatty = true;
+                lisatyt.add(new AbstractMap.SimpleImmutableEntry<>(solmu, nimi(osa)));
             }
             if (solmu.getVanhempi() == vanhempi) {
                 sijainti = vanhempi.getLapset().indexOf(solmu) + 1;
             }
             if (tyyppi == SisaltoTyyppi.TEKSTIKAPPALE) {
-                lisatty |= lisaaPuuttuvat(ops, solmu, perusteenLapsi.getLapset(), olemassaolevat);
+                lisaaPuuttuvat(ops, solmu, perusteenLapsi.getLapset(), olemassaolevat, lisatyt);
             }
         }
-        return lisatty;
     }
 
     private SisaltoTyyppi tyyppi(PerusteenOsaDto.Laaja osa) {
@@ -617,15 +655,11 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
             kopio.setOpintokokonaisuus(TaiteenOpintokokonaisuus.copy(original.getOpintokokonaisuus()));
         }
         if (original.getTekstiKappale() != null) {
-            // Kopio säilyttää tunnisteen, jolloin pohjan teksti löytyy
             kopio.setTekstiKappale(tekstiKappaleRepository.save(original.getTekstiKappale().copy()));
         }
         original.getLapset().forEach(lapsi -> kopio.addLapsi(kopioi(ops, lapsi)));
         return kopio;
     }
-
-    // ---------------------------------------------------------------------------------------------------------------
-    // Muunnokset
 
     private SisaltoViiteKevytDto toKevyt(SisaltoViite solmu, Set<Long> perusteenOsaIdt, List<TpoPerusteenTaiteenalaDto> perusteTaiteenalat) {
         Set<Long> taiteenalanOsat = perusteenOsaIdt;
@@ -781,10 +815,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Perusteen vapaat tekstit perusteen järjestyksessä. Puuttuvat tarkennukset palautetaan tyhjinä, jotta perusteeseen
-     * myöhemmin lisätyt vapaat tekstit voidaan tarkentaa.
-     */
     private List<VapaatekstiPaikallinentarkennusDto> perusteenJarjestyksessa(List<VapaatekstiPaikallinentarkennusDto> tarkennukset,
                                                                               TpoPerusteenTaiteenalaVaiheDto perusteVaihe) {
         if (perusteVaihe == null) {
@@ -798,9 +828,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
                         .orElseGet(() -> new VapaatekstiPaikallinentarkennusDto(vt.getId(), null)))
                 .collect(Collectors.toList());
     }
-
-    // ---------------------------------------------------------------------------------------------------------------
-    // Perusteen tekstit
 
     private TekstiKappaleDto perusteenTekstikappale(SisaltoViite solmu) {
         return perusteenTekstikappale(solmu, getPerusteTaiteenalat(solmu.getOwner()));
@@ -828,9 +855,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
                 .orElse(null);
     }
 
-    /**
-     * Pohjaopetussuunnitelman ja sen pohjan saman perusteen tekstikappaleen tekstit.
-     */
     private List<TekstiKappaleDto> alkuperaiset(SisaltoViite solmu) {
         List<TekstiKappaleDto> alkuperaiset = new ArrayList<>();
         SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
@@ -878,9 +902,6 @@ public class TaiteenperusopetusServiceImpl implements TaiteenperusopetusService 
     private LokalisoituTekstiDto lokalisoitu(PerusteenLokalisoituTekstiDto teksti) {
         return teksti != null ? new LokalisoituTekstiDto(teksti.asMap()) : null;
     }
-
-    // ---------------------------------------------------------------------------------------------------------------
-    // Apurit
 
     private Stream<SisaltoViite> lapset(SisaltoViite solmu, SisaltoTyyppi tyyppi) {
         return solmu.getLapset().stream().filter(lapsi -> lapsi.getTyyppi() == tyyppi);

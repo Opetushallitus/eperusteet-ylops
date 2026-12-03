@@ -62,6 +62,7 @@ public class OpsPohjanVaihtoImpl implements OpsPohjanVaihto {
                 KoulutustyyppiToteutus.LOPS2019,
                 KoulutustyyppiToteutus.PERUSOPETUS,
                 KoulutustyyppiToteutus.TPO,
+                KoulutustyyppiToteutus.TPO2026,
                 KoulutustyyppiToteutus.YKSINKERTAINEN,
                 KoulutustyyppiToteutus.AIPE
         );

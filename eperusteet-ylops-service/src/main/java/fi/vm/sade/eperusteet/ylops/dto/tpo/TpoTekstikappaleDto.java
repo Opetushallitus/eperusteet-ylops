@@ -10,9 +10,6 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Taiteenalan alla oleva perusteen tekstikappaleen paikallinen tarkennus.
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -35,9 +32,6 @@ public class TpoTekstikappaleDto {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean perusteestaPoistettu;
 
-    /**
-     * Pohjaopetussuunnitelman (ja sen pohjan) tekstit.
-     */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<TekstiKappaleDto> alkuperaiset = new ArrayList<>();
 }

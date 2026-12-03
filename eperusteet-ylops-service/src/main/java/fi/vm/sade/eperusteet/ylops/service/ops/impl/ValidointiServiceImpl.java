@@ -10,12 +10,16 @@ import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Keskeinensisaltoalue;
 import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Opetuksentavoite;
 import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Oppiaine;
 import fi.vm.sade.eperusteet.ylops.domain.oppiaine.OppiaineTyyppi;
+import fi.vm.sade.eperusteet.ylops.domain.oppiaine.VapaatekstiPaikallinentarkennus;
 import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Oppiaineenvuosiluokka;
 import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Oppiaineenvuosiluokkakokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.ops.Opetussuunnitelma;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsOppiaine;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsVuosiluokkakokonaisuus;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoTyyppi;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoViite;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Tekstiosa;
+import fi.vm.sade.eperusteet.ylops.domain.tpo.TaiteenOpintokokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.vuosiluokkakokonaisuus.Vuosiluokkakokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Kieli;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.LokalisoituTeksti;
@@ -41,6 +45,7 @@ import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OpintojaksoReposi
 import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OppiaineRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.JulkaisuRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.OpetussuunnitelmaRepository;
+import fi.vm.sade.eperusteet.ylops.repository.sisalto.SisaltoViiteRepository;
 import fi.vm.sade.eperusteet.ylops.service.exception.BusinessRuleViolationException;
 import fi.vm.sade.eperusteet.ylops.service.external.EperusteetService;
 import fi.vm.sade.eperusteet.ylops.service.external.KoodistoService;
@@ -62,6 +67,7 @@ import org.springframework.util.ObjectUtils;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -101,6 +107,9 @@ public class ValidointiServiceImpl implements ValidointiService {
 
     @Autowired
     private DtoMapper mapper;
+
+    @Autowired
+    private SisaltoViiteRepository sisaltoViiteRepository;
 
     @Autowired
     private KoodistoService koodistoService;
@@ -192,11 +201,117 @@ public class ValidointiServiceImpl implements ValidointiService {
                     .forEach(oa -> validoiOppiaine(validointi, ops, oa, julkaisukielet));
         }
 
-        if (KoulutustyyppiToteutus.TPO.equals(ops.getToteutus())) {
+        if (KoulutustyyppiToteutus.TPO2026.equals(ops.getToteutus())) {
             validoiTaiteenalanVaiheidenLaajuudet(ops, validointi);
+            validoiTaiteenperusopetuksenSisallot(ops, julkaisukielet, validointi);
         }
 
         return Collections.singletonList(validointi);
+    }
+
+    private void validoiTaiteenperusopetuksenSisallot(Opetussuunnitelma ops, Set<Kieli> julkaisukielet, Validointi validointi) {
+        SisaltoViite root = sisaltoViiteRepository.findRoot(ops.getId());
+        if (root == null) {
+            return;
+        }
+
+        Map<Long, LokalisoituTekstiDto> nimet = new HashMap<>();
+        taiteenperusopetusService.getTaiteenalat(ops.getId()).forEach(taiteenala -> {
+            nimet.put(taiteenala.getId(), taiteenala.getNimi());
+            taiteenala.getVaiheet().forEach(vaihe -> nimet.put(vaihe.getId(), vaihe.getNimi()));
+        });
+
+        root.alipuu()
+                .filter(solmu -> solmu.getTyyppi() != null && !onPiilotettu(solmu))
+                .forEach(solmu -> {
+                    switch (solmu.getTyyppi()) {
+                        case TAITEENALA -> validoiTaiteenala(solmu, nimet, julkaisukielet, validointi);
+                        case TAITEENALAN_VAIHE -> validoiTaiteenalanVaihe(solmu, nimet, julkaisukielet, validointi);
+                        case TAITEEN_OPINTOKOKONAISUUS -> validoiTaiteenOpintokokonaisuus(solmu, julkaisukielet, validointi);
+                        case TEKSTIKAPPALE -> validoiTpoTekstikappale(solmu, julkaisukielet, validointi);
+                        default -> {
+                        }
+                    }
+                });
+    }
+
+    private boolean onPiilotettu(SisaltoViite solmu) {
+        for (SisaltoViite vanhempi = solmu; vanhempi != null; vanhempi = vanhempi.getVanhempi()) {
+            if (vanhempi.isPiilotettu()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void validoiTpoTekstikappale(SisaltoViite solmu, Set<Kieli> julkaisukielet, Validointi validointi) {
+        SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
+        TekstiKappale tekstiKappale = solmu.getTekstiKappale();
+        NavigationNodeDto node = NavigationNodeDto.of(
+                        NavigationType.tpo_tekstikappale,
+                        tekstiKappale != null && tekstiKappale.getNimi() != null ? mapper.map(tekstiKappale.getNimi(), LokalisoituTekstiDto.class) : null,
+                        solmu.getId())
+                .meta("taiteenalaId", taiteenala != null ? taiteenala.getId() : null);
+
+        if (tekstiKappale == null) {
+            validointi.virhe("tekstikappaleella-ei-lainkaan-sisaltoa", node);
+            return;
+        }
+
+        if (solmu.getPerusteenOsaId() == null) {
+            validoiPakollinenLokalisoituTeksti("nimi-oltava-kaikilla-julkaisukielilla", validointi, julkaisukielet, tekstiKappale.getNimi(), node);
+        }
+        if (tekstiKappale.getTeksti() != null) {
+            validoiLokalisoituTeksti(validointi, julkaisukielet, tekstiKappale.getTeksti(), node);
+        }
+    }
+
+    private void validoiTaiteenala(SisaltoViite solmu, Map<Long, LokalisoituTekstiDto> nimet, Set<Kieli> julkaisukielet, Validointi validointi) {
+        if (solmu.getTaiteenala() == null || solmu.getTaiteenala().getPaikallinenTarkennus() == null) {
+            return;
+        }
+
+        NavigationNodeDto node = NavigationNodeDto.of(NavigationType.taiteenala, nimet.get(solmu.getId()), solmu.getId());
+        validoiLokalisoituTeksti(validointi, julkaisukielet, solmu.getTaiteenala().getPaikallinenTarkennus(), node);
+    }
+
+    private void validoiTaiteenalanVaihe(SisaltoViite solmu, Map<Long, LokalisoituTekstiDto> nimet, Set<Kieli> julkaisukielet, Validointi validointi) {
+        if (solmu.getVaihe() == null) {
+            return;
+        }
+
+        SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
+        NavigationNodeDto node = NavigationNodeDto.of(NavigationType.taiteenalanvaihe, nimet.get(solmu.getId()), solmu.getId())
+                .meta("taiteenalaId", taiteenala != null ? taiteenala.getId() : null);
+
+        solmu.getVaihe().getVapaatTekstit().stream()
+                .map(VapaatekstiPaikallinentarkennus::getPaikallinenTarkennus)
+                .filter(Objects::nonNull)
+                .forEach(tarkennus -> validoiLokalisoituTeksti(validointi, julkaisukielet, tarkennus, node));
+    }
+
+    private void validoiTaiteenOpintokokonaisuus(SisaltoViite solmu, Set<Kieli> julkaisukielet, Validointi validointi) {
+        TaiteenOpintokokonaisuus opintokokonaisuus = solmu.getOpintokokonaisuus();
+        if (opintokokonaisuus == null) {
+            return;
+        }
+
+        SisaltoViite vaihe = solmu.getYlin(SisaltoTyyppi.TAITEENALAN_VAIHE);
+        SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
+        NavigationNodeDto node = NavigationNodeDto.of(
+                        NavigationType.taiteenopintokokonaisuus,
+                        opintokokonaisuus.getNimi() != null ? mapper.map(opintokokonaisuus.getNimi(), LokalisoituTekstiDto.class) : null,
+                        solmu.getId())
+                .meta("taiteenalaId", taiteenala != null ? taiteenala.getId() : null)
+                .meta("vaiheId", vaihe != null ? vaihe.getId() : null);
+
+        validoiPakollinenLokalisoituTeksti("nimi-oltava-kaikilla-julkaisukielilla", validointi, julkaisukielet, opintokokonaisuus.getNimi(), node);
+        if (opintokokonaisuus.getKuvaus() != null) {
+            validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKuvaus(), node);
+        }
+        if (opintokokonaisuus.getKeskeisetSisallot() != null) {
+            validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKeskeisetSisallot(), node);
+        }
     }
 
     private void validoiTaiteenalanVaiheidenLaajuudet(Opetussuunnitelma ops, Validointi validointi) {
@@ -460,6 +575,12 @@ public class ValidointiServiceImpl implements ValidointiService {
 
     private void validoiLokalisoituTeksti(String kuvaus, Validointi validointi, Set<Kieli> kielet, LokalisoituTeksti teksti, NavigationNodeDto navigationNodeDto) {
         if (teksti == null || !teksti.hasKielet(kielet)) {
+            validointi.virhe(kuvaus, navigationNodeDto);
+        }
+    }
+
+    private void validoiPakollinenLokalisoituTeksti(String kuvaus, Validointi validointi, Set<Kieli> kielet, LokalisoituTeksti teksti, NavigationNodeDto navigationNodeDto) {
+        if (teksti == null || teksti.getTeksti().isEmpty() || !teksti.hasKielet(kielet)) {
             validointi.virhe(kuvaus, navigationNodeDto);
         }
     }

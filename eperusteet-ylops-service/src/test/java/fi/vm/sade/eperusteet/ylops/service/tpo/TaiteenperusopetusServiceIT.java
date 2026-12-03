@@ -22,6 +22,8 @@ import fi.vm.sade.eperusteet.ylops.dto.peruste.tpo.PerusteTavoiteAlueDto;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.tpo.TpoPerusteenTaiteenalaDto;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.tpo.TpoPerusteenTaiteenalaVaiheDto;
 import fi.vm.sade.eperusteet.ylops.dto.sisalto.SisaltoViiteExportDto;
+import fi.vm.sade.eperusteet.ylops.dto.teksti.LokalisoituTekstiDto;
+import fi.vm.sade.eperusteet.ylops.dto.teksti.TekstiKappaleDto;
 import fi.vm.sade.eperusteet.ylops.dto.sisalto.SisaltoViiteKevytDto;
 import fi.vm.sade.eperusteet.ylops.dto.tpo.TaiteenOpintokokonaisuusDto;
 import fi.vm.sade.eperusteet.ylops.dto.tpo.TaiteenalaDto;
@@ -38,6 +40,8 @@ import fi.vm.sade.eperusteet.ylops.service.ops.NavigationBuilder;
 import fi.vm.sade.eperusteet.ylops.service.ops.OpetussuunnitelmaService;
 import fi.vm.sade.eperusteet.ylops.service.ops.OpsDispatcher;
 import fi.vm.sade.eperusteet.ylops.service.ops.OpsExport;
+import fi.vm.sade.eperusteet.ylops.service.ops.ValidointiService;
+import fi.vm.sade.eperusteet.ylops.service.util.Validointi;
 import fi.vm.sade.eperusteet.ylops.test.AbstractIntegrationTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -47,8 +51,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static fi.vm.sade.eperusteet.ylops.test.util.TestUtils.lt;
@@ -85,6 +92,9 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
     @Autowired
     private OpsDispatcher dispatcher;
 
+    @Autowired
+    private ValidointiService validointiService;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -106,7 +116,7 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
     @Test
     public void testLuontiValituillaTaiteenaloilla() {
         OpetussuunnitelmaDto ops = createTpoOps(Collections.singletonList(MUSIIKKI));
-        assertThat(ops.getToteutus()).isEqualTo(KoulutustyyppiToteutus.TPO);
+        assertThat(ops.getToteutus()).isEqualTo(KoulutustyyppiToteutus.TPO2026);
 
         List<TaiteenalaKevytDto> taiteenalat = taiteenperusopetusService.getTaiteenalat(ops.getId());
         assertThat(taiteenalat).hasSize(1);
@@ -134,10 +144,8 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
 
         SisaltoViiteKevytDto rakenne = taiteenperusopetusService.getRakenne(ops.getId());
         assertThat(rakenne.getTyyppi()).isEqualTo(SisaltoTyyppi.JUURI);
-        // Taiteenalat perusteen järjestyksessä lisäysjärjestyksestä riippumatta
         assertThat(rakenne.getLapset()).extracting(SisaltoViiteKevytDto::getPerusteenOsaId).containsExactly(MUSIIKKI, TANSSI);
 
-        // Musiikki: tekstikappale, vaihe, tekstikappale kuten perusteessa
         SisaltoViiteKevytDto musiikki = rakenne.getLapset().get(0);
         assertThat(musiikki.getLapset()).extracting(SisaltoViiteKevytDto::getTyyppi)
                 .containsExactly(SisaltoTyyppi.TEKSTIKAPPALE, SisaltoTyyppi.TAITEENALAN_VAIHE, SisaltoTyyppi.TEKSTIKAPPALE);
@@ -149,22 +157,29 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
                 .containsExactly("Musiikin opetuksen toteuttaminen", "Yleinen oppimäärä", "Musiikin oppimisen arviointi");
         assertThat(musiikki.getLapset()).noneMatch(SisaltoViiteKevytDto::isPerusteestaPoistettu);
 
-        // Toistuva haku ei lisää solmuja uudelleen
         assertThat(taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset()).hasSize(3);
     }
 
     @Test
     public void testSynkronointiLisaaPerusteenUudetOsatOikeaanKohtaan() {
         OpetussuunnitelmaDto ops = createTpoOps(Collections.singletonList(MUSIIKKI));
+        assertThat(taiteenperusopetusService.onkoPuuttuviaSisaltoja(ops.getId())).isFalse();
         SisaltoViiteKevytDto musiikki = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0);
         Long ensimmainenId = musiikki.getLapset().get(0).getId();
         Long vaiheId = musiikki.getLapset().get(1).getId();
 
-        // Simuloidaan tilannetta, jossa perusteeseen on lisätty vaiheen ympärille tekstikappaleet OPS:n luonnin jälkeen
         SisaltoViite taiteenala = sisaltoViiteRepository.findOne(musiikki.getId());
         taiteenala.removeLapsi(taiteenala.getLapset().get(2));
         taiteenala.removeLapsi(taiteenala.getLapset().get(0));
         entityManager.flush();
+
+        assertThat(taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset())
+                .extracting(SisaltoViiteKevytDto::getPerusteenOsaId)
+                .containsExactly(MUSIIKKI_VAIHE);
+        assertThat(taiteenperusopetusService.onkoPuuttuviaSisaltoja(ops.getId())).isTrue();
+
+        taiteenperusopetusService.lisaaPuuttuvatSisallot(ops.getId());
+        assertThat(taiteenperusopetusService.onkoPuuttuviaSisaltoja(ops.getId())).isFalse();
 
         SisaltoViiteKevytDto synkronoitu = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0);
         assertThat(synkronoitu.getLapset()).extracting(SisaltoViiteKevytDto::getPerusteenOsaId)
@@ -201,7 +216,6 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
         taiteenperusopetusService.removeTaiteenala(ops.getId(), taiteenalat.get(1).getId());
         assertThat(taiteenperusopetusService.getTaiteenalat(ops.getId())).hasSize(1);
 
-        // Solmuja osoitetaan oikealla tyypillä ja opetussuunnitelmalla
         assertThatThrownBy(() -> taiteenperusopetusService.getVaihe(ops.getId(), taiteenalaId))
                 .isInstanceOf(NotExistsException.class);
         OpetussuunnitelmaDto toinen = createTpoOps(Collections.singletonList(MUSIIKKI));
@@ -225,7 +239,6 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
         assertThat(tekstikappale.getPerusteenTekstikappale().getTeksti().get(Kieli.FI))
                 .isEqualTo("<p>Musiikin opetuksen toteuttamisen kuvaus</p>");
 
-        // Paikallinen tarkennus ja piilotus. Nimi tulee perusteesta, eikä sitä voi muuttaa.
         tekstikappale.getTekstiKappale().setTeksti(lt("Tarkennus"));
         tekstikappale.getTekstiKappale().setNimi(lt("Nimeä ei voi muuttaa"));
         tekstikappale.setPiilotettu(true);
@@ -235,12 +248,10 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
         assertThat(tekstikappale.isPiilotettu()).isTrue();
         assertThat(taiteenperusopetusService.getTekstikappaleVersiot(ops.getId(), tekstikappaleId)).isNotNull();
 
-        // Perusteen tekstikappaletta ei voi poistaa
         assertThatThrownBy(() -> taiteenperusopetusService.removeTekstikappale(ops.getId(), tekstikappaleId))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("pakollista-tekstikappaletta-ei-voi-poistaa");
 
-        // Piilotettu tekstikappale ei näy julkaisussa
         SisaltoViiteExportDto exportMusiikki = taiteenperusopetusService.getExportSisalto(ops.getId()).getSisalto().getLapset().get(0);
         assertThat(exportMusiikki.getLapset()).extracting(SisaltoViiteExportDto::getPerusteenOsaId)
                 .containsExactly(MUSIIKKI_VAIHE, MUSIIKKI_TEKSTIKAPPALE_VAIHEEN_JALKEEN);
@@ -256,7 +267,6 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
         alateksti.getTekstiKappale().setTeksti(lt("Tarkennus säilyy"));
         taiteenperusopetusService.updateTekstikappale(ops.getId(), alatekstiId, alateksti);
 
-        // Simuloidaan perusteen päivitystä, jossa tekstikappale on poistettu perusteesta
         Long poistettuPerusteenOsa = 99999L;
         entityManager.flush();
         entityManager.createNativeQuery("update sisaltoviite set perusteen_osa_id = :osa where id = :id")
@@ -265,7 +275,9 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
                 .executeUpdate();
         entityManager.clear();
 
-        // Solmu ja tarkennus säilyvät, ja perusteen tekstikappale lisätään perusteen mukaiselle paikalle
+        assertThat(taiteenperusopetusService.onkoPuuttuviaSisaltoja(ops.getId())).isTrue();
+        taiteenperusopetusService.lisaaPuuttuvatSisallot(ops.getId());
+
         SisaltoViiteKevytDto toteuttaminen = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset().get(0);
         assertThat(toteuttaminen.getLapset()).extracting(SisaltoViiteKevytDto::getPerusteenOsaId)
                 .containsExactly(MUSIIKKI_ALATEKSTIKAPPALE, poistettuPerusteenOsa);
@@ -284,11 +296,79 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
                 .findFirst().orElseThrow();
         assertThat(poistettuNode.getMeta()).containsEntry("perusteestaPoistettu", true);
 
-        // Perusteesta poistetun tekstikappaleen voi poistaa
         taiteenperusopetusService.removeTekstikappale(ops.getId(), alatekstiId);
         assertThat(taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset().get(0).getLapset())
                 .extracting(SisaltoViiteKevytDto::getPerusteenOsaId)
                 .containsExactly(MUSIIKKI_ALATEKSTIKAPPALE);
+    }
+
+    @Test
+    public void testPaikallinenTekstikappale() {
+        OpetussuunnitelmaDto ops = createTpoOps(Arrays.asList(MUSIIKKI, TANSSI));
+        SisaltoViiteKevytDto rakenne = taiteenperusopetusService.getRakenne(ops.getId());
+        Long musiikkiId = rakenne.getLapset().get(0).getId();
+        Long tanssiId = rakenne.getLapset().get(1).getId();
+        Long perusteenTekstiId = rakenne.getLapset().get(0).getLapset().get(0).getId();
+
+        TpoTekstikappaleDto uusi = new TpoTekstikappaleDto();
+        uusi.setTekstiKappale(new TekstiKappaleDto());
+        uusi.getTekstiKappale().setNimi(lt("Oma tekstikappale"));
+        TpoTekstikappaleDto lisatty = taiteenperusopetusService.addTekstikappale(ops.getId(), musiikkiId, null, uusi);
+        assertThat(lisatty.getPerusteenOsaId()).isNull();
+        assertThat(lisatty.getTaiteenalaId()).isEqualTo(musiikkiId);
+        assertThat(lisatty.getPerusteenTekstikappale()).isNull();
+        assertThat(lisatty.isPerusteestaPoistettu()).isFalse();
+        assertThat(lisatty.getTekstiKappale().getNimi().get(Kieli.FI)).isEqualTo("Oma tekstikappale");
+
+        uusi.getTekstiKappale().setNimi(lt("Oma alakappale"));
+        TpoTekstikappaleDto alakappale = taiteenperusopetusService.addTekstikappale(ops.getId(), musiikkiId, perusteenTekstiId, uusi);
+
+        SisaltoViiteKevytDto musiikki = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0);
+        assertThat(musiikki.getLapset()).extracting(SisaltoViiteKevytDto::getId).last().isEqualTo(lisatty.getId());
+        assertThat(musiikki.getLapset().get(0).getLapset()).extracting(SisaltoViiteKevytDto::getId)
+                .containsExactly(musiikki.getLapset().get(0).getLapset().get(0).getId(), alakappale.getId());
+        assertThat(musiikki.getLapset()).noneMatch(SisaltoViiteKevytDto::isPerusteestaPoistettu);
+
+        assertThatThrownBy(() -> taiteenperusopetusService.addTekstikappale(ops.getId(), tanssiId, perusteenTekstiId, uusi))
+                .isInstanceOf(NotExistsException.class);
+
+        lisatty.getTekstiKappale().setNimi(lt("Uusi nimi"));
+        lisatty.getTekstiKappale().setTeksti(lt("Oma teksti"));
+        lisatty = taiteenperusopetusService.updateTekstikappale(ops.getId(), lisatty.getId(), lisatty);
+        assertThat(lisatty.getTekstiKappale().getNimi().get(Kieli.FI)).isEqualTo("Uusi nimi");
+        assertThat(lisatty.getTekstiKappale().getTeksti().get(Kieli.FI)).isEqualTo("Oma teksti");
+
+        assertThat(taiteenperusopetusService.onkoPuuttuviaSisaltoja(ops.getId())).isFalse();
+        taiteenperusopetusService.lisaaPuuttuvatSisallot(ops.getId());
+        assertThat(taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset())
+                .extracting(SisaltoViiteKevytDto::getId).contains(lisatty.getId());
+
+        SisaltoViiteExportDto exportMusiikki = taiteenperusopetusService.getExportSisalto(ops.getId()).getSisalto().getLapset().get(0);
+        Long lisattyId = lisatty.getId();
+        assertThat(exportMusiikki.getLapset()).anyMatch(lapsi -> lapsi.getId().equals(lisattyId)
+                && lapsi.getTekstiKappale().getNimi().get(Kieli.FI).equals("Uusi nimi"));
+
+        taiteenperusopetusService.removeTekstikappale(ops.getId(), lisattyId);
+        taiteenperusopetusService.removeTekstikappale(ops.getId(), alakappale.getId());
+        SisaltoViiteKevytDto jalkeen = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0);
+        assertThat(jalkeen.getLapset()).extracting(SisaltoViiteKevytDto::getPerusteenOsaId)
+                .containsExactly(MUSIIKKI_TEKSTIKAPPALE, MUSIIKKI_VAIHE, MUSIIKKI_TEKSTIKAPPALE_VAIHEEN_JALKEEN);
+        assertThat(jalkeen.getLapset().get(0).getLapset()).hasSize(1);
+    }
+
+    @Test
+    public void testPaikallinenTekstikappaleKopioidaanPohjasta() {
+        OpetussuunnitelmaDto pohja = createTpoPohja();
+        taiteenperusopetusService.addTaiteenalat(pohja.getId(), Collections.singletonList(MUSIIKKI));
+        Long pohjanMusiikkiId = taiteenperusopetusService.getRakenne(pohja.getId()).getLapset().get(0).getId();
+        TpoTekstikappaleDto uusi = new TpoTekstikappaleDto();
+        uusi.setTekstiKappale(new TekstiKappaleDto());
+        uusi.getTekstiKappale().setNimi(lt("Pohjan oma kappale"));
+        taiteenperusopetusService.addTekstikappale(pohja.getId(), pohjanMusiikkiId, null, uusi);
+
+        OpetussuunnitelmaDto ops = createTpoOps(pohja, Collections.singletonList(MUSIIKKI));
+        SisaltoViiteKevytDto musiikki = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0);
+        assertThat(musiikki.getLapset()).extracting(lapsi -> lapsi.getNimi().get(Kieli.FI)).contains("Pohjan oma kappale");
     }
 
     @Test
@@ -366,7 +446,6 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
                 valinta(TAVOITEALUE_1, TAVOITE_1),
                 valinta(TAVOITEALUE_2, OTSIKKO_2));
 
-        // Opintokokonaisuus on vaiheen lapsisolmu
         SisaltoViite solmu = sisaltoViiteRepository.findOne(ok.getId());
         assertThat(solmu.getTyyppi()).isEqualTo(SisaltoTyyppi.TAITEEN_OPINTOKOKONAISUUS);
         assertThat(solmu.getVanhempi().getId()).isEqualTo(vaiheId);
@@ -451,9 +530,11 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
 
         NavigationNodeDto taiteenalaNode = taiteenalaNodet.get(0);
         assertThat(taiteenalaNode.getId()).isEqualTo(taiteenala.getId());
-        // Perusteen järjestys: tekstikappale, vaihe, tekstikappale
         assertThat(taiteenalaNode.getChildren()).extracting(NavigationNodeDto::getType)
-                .containsExactly(NavigationType.tpo_tekstikappale, NavigationType.taiteenalanvaihe, NavigationType.tpo_tekstikappale);
+                .containsExactly(NavigationType.tpo_tekstikappale, NavigationType.taiteenalanvaihe, NavigationType.tpo_tekstikappale,
+                        NavigationType.uusi_tpo_tekstikappale);
+        assertThat(lapsiTyypilla(taiteenalaNode, NavigationType.uusi_tpo_tekstikappale).getMeta())
+                .containsEntry("taiteenalaId", taiteenala.getId());
         NavigationNodeDto tekstikappaleNode = taiteenalaNode.getChildren().get(0);
         assertThat(tekstikappaleNode.getMeta())
                 .containsEntry("taiteenalaId", taiteenala.getId())
@@ -525,6 +606,147 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
                 .orElseThrow();
     }
 
+    @Test
+    public void testOpintokokonaisuudenTekstitJulkaisukielilla() {
+        OpetussuunnitelmaDto ops = createTpoOps(createTpoPohja(), Collections.singletonList(MUSIIKKI), new HashSet<>(Arrays.asList(Kieli.FI, Kieli.SV)));
+        Long vaiheId = taiteenperusopetusService.getTaiteenalat(ops.getId()).get(0).getVaiheet().get(0).getId();
+
+        TaiteenOpintokokonaisuusDto uusi = new TaiteenOpintokokonaisuusDto();
+        uusi.setNimi(lt("Opintokokonaisuus"));
+        uusi.setLaajuus(10L);
+        uusi.setKuvaus(lt("Kuvaus"));
+        Long opintokokonaisuusId = taiteenperusopetusService.addOpintokokonaisuus(ops.getId(), vaiheId, uusi).getId();
+
+        assertThat(opintokokonaisuusVirheet(ops.getId(), opintokokonaisuusId))
+                .containsExactlyInAnyOrder("nimi-oltava-kaikilla-julkaisukielilla", "kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        TaiteenOpintokokonaisuusDto opintokokonaisuus = taiteenperusopetusService.getOpintokokonaisuus(ops.getId(), opintokokonaisuusId);
+        opintokokonaisuus.setNimi(kaksikielinen("Opintokokonaisuus", "Studiehelhet"));
+        opintokokonaisuus.setKuvaus(kaksikielinen("Kuvaus", "Beskrivning"));
+        opintokokonaisuus.setKeskeisetSisallot(lt("Keskeiset sisällöt"));
+        taiteenperusopetusService.updateOpintokokonaisuus(ops.getId(), opintokokonaisuusId, opintokokonaisuus);
+
+        assertThat(opintokokonaisuusVirheet(ops.getId(), opintokokonaisuusId))
+                .containsExactly("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        opintokokonaisuus = taiteenperusopetusService.getOpintokokonaisuus(ops.getId(), opintokokonaisuusId);
+        opintokokonaisuus.setKeskeisetSisallot(kaksikielinen("Keskeiset sisällöt", "Centralt innehåll"));
+        taiteenperusopetusService.updateOpintokokonaisuus(ops.getId(), opintokokonaisuusId, opintokokonaisuus);
+
+        assertThat(opintokokonaisuusVirheet(ops.getId(), opintokokonaisuusId)).isEmpty();
+    }
+
+    @Test
+    public void testOpintokokonaisuudenTyhjaNimi() {
+        OpetussuunnitelmaDto ops = createTpoOps(createTpoPohja(), Collections.singletonList(MUSIIKKI), new HashSet<>(Arrays.asList(Kieli.FI, Kieli.SV)));
+        Long vaiheId = taiteenperusopetusService.getTaiteenalat(ops.getId()).get(0).getVaiheet().get(0).getId();
+
+        TaiteenOpintokokonaisuusDto uusi = new TaiteenOpintokokonaisuusDto();
+        uusi.setLaajuus(10L);
+        Long opintokokonaisuusId = taiteenperusopetusService.addOpintokokonaisuus(ops.getId(), vaiheId, uusi).getId();
+
+        assertThat(opintokokonaisuusVirheet(ops.getId(), opintokokonaisuusId))
+                .containsExactly("nimi-oltava-kaikilla-julkaisukielilla");
+    }
+
+    @Test
+    public void testTaiteenalanPaikallinenTarkennusJulkaisukielilla() {
+        OpetussuunnitelmaDto ops = createTpoOps(createTpoPohja(), Collections.singletonList(MUSIIKKI), new HashSet<>(Arrays.asList(Kieli.FI, Kieli.SV)));
+        Long taiteenalaId = taiteenperusopetusService.getTaiteenalat(ops.getId()).get(0).getId();
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenala, taiteenalaId)).isEmpty();
+
+        TaiteenalaDto taiteenala = taiteenperusopetusService.getTaiteenala(ops.getId(), taiteenalaId);
+        taiteenala.setPaikallinenTarkennus(lt("Paikallinen musiikki"));
+        taiteenperusopetusService.updateTaiteenala(ops.getId(), taiteenalaId, taiteenala);
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenala, taiteenalaId))
+                .containsExactly("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        taiteenala = taiteenperusopetusService.getTaiteenala(ops.getId(), taiteenalaId);
+        taiteenala.setPaikallinenTarkennus(kaksikielinen("Paikallinen musiikki", "Lokal musik"));
+        taiteenperusopetusService.updateTaiteenala(ops.getId(), taiteenalaId, taiteenala);
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenala, taiteenalaId)).isEmpty();
+    }
+
+    @Test
+    public void testVaiheenVapaatTekstitJulkaisukielilla() {
+        OpetussuunnitelmaDto ops = createTpoOps(createTpoPohja(), Collections.singletonList(MUSIIKKI), new HashSet<>(Arrays.asList(Kieli.FI, Kieli.SV)));
+        Long vaiheId = taiteenperusopetusService.getTaiteenalat(ops.getId()).get(0).getVaiheet().get(0).getId();
+
+        TaiteenalanVaiheDto vaihe = taiteenperusopetusService.getVaihe(ops.getId(), vaiheId);
+        vaihe.getVapaatTekstit().get(0).setPaikallinenTarkennus(lt("Vapaan tekstin tarkennus"));
+        taiteenperusopetusService.updateVaihe(ops.getId(), vaiheId, vaihe);
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenalanvaihe, vaiheId))
+                .contains("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        vaihe = taiteenperusopetusService.getVaihe(ops.getId(), vaiheId);
+        vaihe.setPiilotettu(true);
+        taiteenperusopetusService.updateVaihe(ops.getId(), vaiheId, vaihe);
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenalanvaihe, vaiheId))
+                .doesNotContain("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        vaihe = taiteenperusopetusService.getVaihe(ops.getId(), vaiheId);
+        vaihe.setPiilotettu(false);
+        vaihe.getVapaatTekstit().get(0).setPaikallinenTarkennus(kaksikielinen("Vapaan tekstin tarkennus", "Precisering av fri text"));
+        taiteenperusopetusService.updateVaihe(ops.getId(), vaiheId, vaihe);
+
+        assertThat(virheet(ops.getId(), NavigationType.taiteenalanvaihe, vaiheId))
+                .doesNotContain("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+    }
+
+    @Test
+    public void testTpoTekstikappaleJulkaisukielilla() {
+        OpetussuunnitelmaDto ops = createTpoOps(createTpoPohja(), Collections.singletonList(MUSIIKKI), new HashSet<>(Arrays.asList(Kieli.FI, Kieli.SV)));
+        Long tekstikappaleId = taiteenperusopetusService.getRakenne(ops.getId()).getLapset().get(0).getLapset().get(0).getId();
+
+        assertThat(virheet(ops.getId(), NavigationType.tpo_tekstikappale, tekstikappaleId)).isEmpty();
+
+        TpoTekstikappaleDto tekstikappale = taiteenperusopetusService.getTekstikappale(ops.getId(), tekstikappaleId);
+        tekstikappale.getTekstiKappale().setTeksti(lt("Tarkennus"));
+        taiteenperusopetusService.updateTekstikappale(ops.getId(), tekstikappaleId, tekstikappale);
+
+        assertThat(virheet(ops.getId(), NavigationType.tpo_tekstikappale, tekstikappaleId))
+                .containsExactly("kielisisaltoa-ei-loytynyt-opsin-kielilla");
+
+        tekstikappale = taiteenperusopetusService.getTekstikappale(ops.getId(), tekstikappaleId);
+        tekstikappale.setPiilotettu(true);
+        taiteenperusopetusService.updateTekstikappale(ops.getId(), tekstikappaleId, tekstikappale);
+
+        assertThat(virheet(ops.getId(), NavigationType.tpo_tekstikappale, tekstikappaleId)).isEmpty();
+
+        tekstikappale = taiteenperusopetusService.getTekstikappale(ops.getId(), tekstikappaleId);
+        tekstikappale.setPiilotettu(false);
+        tekstikappale.getTekstiKappale().setTeksti(kaksikielinen("Tarkennus", "Precisering"));
+        taiteenperusopetusService.updateTekstikappale(ops.getId(), tekstikappaleId, tekstikappale);
+
+        assertThat(virheet(ops.getId(), NavigationType.tpo_tekstikappale, tekstikappaleId)).isEmpty();
+    }
+
+    private List<String> opintokokonaisuusVirheet(Long opsId, Long opintokokonaisuusId) {
+        return virheet(opsId, NavigationType.taiteenopintokokonaisuus, opintokokonaisuusId);
+    }
+
+    private List<String> virheet(Long opsId, NavigationType tyyppi, Long id) {
+        return validointiService.validoiOpetussuunnitelma(opsId).stream()
+                .flatMap(validointi -> validointi.getVirheet().stream())
+                .filter(virhe -> virhe.getNavigationNode() != null
+                        && tyyppi.equals(virhe.getNavigationNode().getType())
+                        && id.equals(virhe.getNavigationNode().getId()))
+                .map(Validointi.Virhe::getKuvaus)
+                .collect(Collectors.toList());
+    }
+
+    private LokalisoituTekstiDto kaksikielinen(String fi, String sv) {
+        Map<Kieli, String> tekstit = new HashMap<>();
+        tekstit.put(Kieli.FI, fi);
+        tekstit.put(Kieli.SV, sv);
+        return new LokalisoituTekstiDto(null, tekstit);
+    }
+
     private TavoitealueValintaDto valinta(Long tavoitealueId, String koodiUri) {
         return new TavoitealueValintaDto(tavoitealueId, koodiUri);
     }
@@ -550,7 +772,12 @@ public class TaiteenperusopetusServiceIT extends AbstractIntegrationTest {
     }
 
     private OpetussuunnitelmaDto createTpoOps(OpetussuunnitelmaDto pohja, List<Long> taiteenalat) {
+        return createTpoOps(pohja, taiteenalat, null);
+    }
+
+    private OpetussuunnitelmaDto createTpoOps(OpetussuunnitelmaDto pohja, List<Long> taiteenalat, Set<Kieli> julkaisukielet) {
         OpetussuunnitelmaLuontiDto opsLuonti = new OpetussuunnitelmaLuontiDto();
+        opsLuonti.setJulkaisukielet(julkaisukielet);
         opsLuonti.setNimi(lt(uniikkiString()));
         opsLuonti.setKuvaus(lt(uniikkiString()));
         opsLuonti.setTila(Tila.LUONNOS);

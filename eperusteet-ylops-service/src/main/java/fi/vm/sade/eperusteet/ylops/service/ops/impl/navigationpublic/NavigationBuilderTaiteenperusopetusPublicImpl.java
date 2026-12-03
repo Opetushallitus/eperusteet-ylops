@@ -32,7 +32,7 @@ public class NavigationBuilderTaiteenperusopetusPublicImpl implements Navigation
 
     @Override
     public Set<KoulutustyyppiToteutus> getTyypit() {
-        return Sets.newHashSet(KoulutustyyppiToteutus.TPO);
+        return Sets.newHashSet(KoulutustyyppiToteutus.TPO2026);
     }
 
     @Override

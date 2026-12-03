@@ -31,10 +31,11 @@ public class TPOOpetuksenSisaltoDto {
         return sisalto != null ? sisalto.getTekstiKappaleViiteSisalto() : null;
     }
 
-    /**
-     * Tekstikappaleet ja taiteenalat vaiheineen samassa puussa.
-     * Taiteenalat liitetään juuren lapsiksi tekstikappaleiden jälkeen.
-     */
+    @JsonIgnore
+    public TekstiKappaleViiteDto getKaikkiTekstiKappaleViitteina() {
+        return sisalto != null ? sisalto.getKaikkiTekstiKappaleViitteina() : null;
+    }
+
     @JsonIgnore
     public TekstiKappaleViiteDto getSisallotTekstikappaleViitteina() {
         if (sisalto == null) {
