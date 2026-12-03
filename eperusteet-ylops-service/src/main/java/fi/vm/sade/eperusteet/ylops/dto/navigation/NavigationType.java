@@ -18,5 +18,5 @@ public enum NavigationType {
     tavoitteet_sisallot_arviointi, tavoitteet_ja_sisallot,
     peruste,
     aipevaihe, aipeoppiaine, aipeoppimaara, aipekurssi, uusi_vaihe,
-    taiteenala, taiteenalanvaihe, taiteenopintokokonaisuus, uusi_taiteenala, uusi_opintokokonaisuus, tpo_tekstikappale
+    taiteenala, taiteenalanvaihe, taiteenopintokokonaisuus, uusi_taiteenala, uusi_opintokokonaisuus, tpo_tekstikappale, uusi_tpo_tekstikappale
 }

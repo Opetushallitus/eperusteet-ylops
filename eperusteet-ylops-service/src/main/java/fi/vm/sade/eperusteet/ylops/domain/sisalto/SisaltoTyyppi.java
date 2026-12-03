@@ -2,9 +2,6 @@ package fi.vm.sade.eperusteet.ylops.domain.sisalto;
 
 import fi.vm.sade.eperusteet.ylops.dto.navigation.NavigationType;
 
-/**
- * SisaltoViite-puun solmun tyyppi.
- */
 public enum SisaltoTyyppi {
     JUURI(NavigationType.root),
     TAITEENALA(NavigationType.taiteenala),
