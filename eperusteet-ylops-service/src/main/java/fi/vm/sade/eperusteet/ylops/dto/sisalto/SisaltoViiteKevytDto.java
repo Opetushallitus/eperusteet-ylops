@@ -9,9 +9,6 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * SisaltoViite-puun rakenne navigaatiota varten.
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

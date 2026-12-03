@@ -40,9 +40,6 @@ public class TpoSisaltoViiteDto {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Taiteenalat vaiheineen eivät ole tekstikappaleita, joten ne jätetään tekstikappalepuun ulkopuolelle.
-     */
     @JsonIgnore
     public TekstiKappaleViiteDto getTekstiKappaleViiteSisalto() {
         List<TekstiKappaleViiteDto> tekstiLapset = lapset.stream()
@@ -52,6 +49,37 @@ public class TpoSisaltoViiteDto {
                 .collect(Collectors.toList());
         TekstiKappaleDto tekstiKappale = perusteenOsa instanceof TekstiKappaleDto ? (TekstiKappaleDto) perusteenOsa : null;
         return new TekstiKappaleViiteDto(id, tekstiKappale, tekstiLapset);
+    }
+
+    @JsonIgnore
+    public TekstiKappaleViiteDto getKaikkiTekstiKappaleViitteina() {
+        List<TekstiKappaleViiteDto> tekstiLapset = lapset.stream()
+                .map(TpoSisaltoViiteDto::getKaikkiTekstiKappaleViitteina)
+                .collect(Collectors.toList());
+        return new TekstiKappaleViiteDto(id, tekstiKappaleena(perusteenOsa), tekstiLapset);
+    }
+
+    private static TekstiKappaleDto tekstiKappaleena(PerusteenOsaDto.Laaja osa) {
+        if (osa == null || osa instanceof TekstiKappaleDto) {
+            return (TekstiKappaleDto) osa;
+        }
+        TekstiKappaleDto kappale = new TekstiKappaleDto();
+        kappale.setId(osa.getId());
+        kappale.setLuotu(osa.getLuotu());
+        kappale.setMuokattu(osa.getMuokattu());
+        kappale.setMuokkaaja(osa.getMuokkaaja());
+        kappale.setMuokkaajanNimi(osa.getMuokkaajanNimi());
+        kappale.setNimi(osa.getNimi());
+        kappale.setTila(osa.getTila());
+        kappale.setTunniste(osa.getTunniste());
+        kappale.setKoodi(osa.getKoodi());
+        kappale.setOsanTyyppi(osa.getOsanTyyppi());
+        if (osa instanceof TpoPerusteenTaiteenalaDto) {
+            kappale.setTeksti(((TpoPerusteenTaiteenalaDto) osa).getTeksti());
+        } else if (osa instanceof TpoPerusteenTaiteenalaVaiheDto) {
+            kappale.setTeksti(((TpoPerusteenTaiteenalaVaiheDto) osa).getKuvaus());
+        }
+        return kappale;
     }
 
     private Stream<TpoSisaltoViiteDto> flatten() {

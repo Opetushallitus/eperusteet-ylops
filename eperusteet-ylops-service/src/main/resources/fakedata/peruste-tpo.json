@@ -93,7 +93,7 @@
             "nimi" : { "fi" : "Yleinen oppimäärä" },
             "tila" : "valmis",
             "laajuus" : 500,
-            "laajuusYksikko" : "TUNTI",
+            "laajuusYksikko" : "OPETUSTUNTI",
             "kuvaus" : { "fi" : "<p>Vaiheen kuvaus</p>" },
             "tavoitealueet" : [ {
               "id" : 9121,

@@ -30,7 +30,7 @@ public class NavigationBuilderTaiteenperusopetusImpl implements NavigationBuilde
 
     @Override
     public Set<KoulutustyyppiToteutus> getTyypit() {
-        return Sets.newHashSet(KoulutustyyppiToteutus.TPO);
+        return Sets.newHashSet(KoulutustyyppiToteutus.TPO2026);
     }
 
     @Override
@@ -59,9 +59,6 @@ public class NavigationBuilderTaiteenperusopetusImpl implements NavigationBuilde
         return nodes;
     }
 
-    /**
-     * Muuntaa SisaltoViite-solmun navigaatiosolmuksi. Lapset ovat jo perusteen järjestyksessä.
-     */
     private NavigationNodeDto mapSolmu(SisaltoViiteKevytDto solmu, Long taiteenalaId, Long vaiheId) {
         NavigationNodeDto node = NavigationNodeDto.of(solmu.getTyyppi().getNavigationType(), solmu.getNimi(), solmu.getId())
                 .meta("piilotettu", solmu.isPiilotettu());
@@ -92,6 +89,11 @@ public class NavigationBuilderTaiteenperusopetusImpl implements NavigationBuilde
                     .meta("navigation-sub-type", "add")
                     .meta("taiteenalaId", taiteenalaId)
                     .meta("vaiheId", solmu.getId()));
+        }
+        if (solmu.getTyyppi() == SisaltoTyyppi.TAITEENALA) {
+            node.add(NavigationNodeDto.of(NavigationType.uusi_tpo_tekstikappale)
+                    .meta("navigation-sub-type", "add")
+                    .meta("taiteenalaId", solmu.getId()));
         }
         return node;
     }

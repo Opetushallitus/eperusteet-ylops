@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -49,6 +50,16 @@ public class TaiteenperusopetusController {
     @RequestMapping(value = "/rakenne", method = RequestMethod.GET)
     public SisaltoViiteKevytDto getTaiteenalaRakenne(@PathVariable final Long opsId) {
         return taiteenperusopetusService.getRakenne(opsId);
+    }
+
+    @RequestMapping(value = "/sisalto/onkoPuuttuvia", method = RequestMethod.GET)
+    public boolean onkoPuuttuviaTpoSisaltoja(@PathVariable final Long opsId) {
+        return taiteenperusopetusService.onkoPuuttuviaSisaltoja(opsId);
+    }
+
+    @RequestMapping(value = "/sisalto/lisaaPuuttuvat", method = RequestMethod.POST)
+    public void lisaaPuuttuvatTpoSisallot(@PathVariable final Long opsId) {
+        taiteenperusopetusService.lisaaPuuttuvatSisallot(opsId);
     }
 
     @RequestMapping(value = "/taiteenalat", method = RequestMethod.GET)
@@ -120,6 +131,14 @@ public class TaiteenperusopetusController {
     public void removeTaiteenOpintokokonaisuus(@PathVariable final Long opsId,
                                                @PathVariable final Long opintokokonaisuusId) {
         taiteenperusopetusService.removeOpintokokonaisuus(opsId, opintokokonaisuusId);
+    }
+
+    @RequestMapping(value = "/taiteenalat/{taiteenalaId}/tekstikappaleet", method = RequestMethod.POST)
+    public TpoTekstikappaleDto addTpoTekstikappale(@PathVariable final Long opsId,
+                                                   @PathVariable final Long taiteenalaId,
+                                                   @RequestParam(required = false) final Long vanhempiId,
+                                                   @RequestBody final TpoTekstikappaleDto dto) {
+        return taiteenperusopetusService.addTekstikappale(opsId, taiteenalaId, vanhempiId, dto);
     }
 
     @RequestMapping(value = "/tekstikappaleet/{tekstikappaleId}", method = RequestMethod.GET)

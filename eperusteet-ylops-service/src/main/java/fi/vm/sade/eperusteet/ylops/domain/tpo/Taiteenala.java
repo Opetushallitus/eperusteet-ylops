@@ -12,10 +12,6 @@ import lombok.Setter;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-/**
- * Taiteenalan opetussuunnitelmakohtainen sisältö. Sijainti rakenteessa ja viittaus perusteen taiteenalaan ovat
- * SisaltoViite-solmulla.
- */
 @Entity
 @Audited
 @Table(name = "tpo_taiteenala")

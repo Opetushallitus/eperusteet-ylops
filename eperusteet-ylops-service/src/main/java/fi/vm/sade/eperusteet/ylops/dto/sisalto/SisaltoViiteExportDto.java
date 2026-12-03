@@ -14,9 +14,6 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Julkaisun SisaltoViite-puu. Solmulla on tyypin mukainen sisältö.
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

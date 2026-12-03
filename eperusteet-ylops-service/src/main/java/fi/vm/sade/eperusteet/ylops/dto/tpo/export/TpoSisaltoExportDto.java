@@ -12,8 +12,5 @@ import fi.vm.sade.eperusteet.ylops.dto.sisalto.SisaltoViiteExportDto;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class TpoSisaltoExportDto {
-    /**
-     * Taiteenalarakenteen juuri. Juuren lapset ovat taiteenaloja.
-     */
     private SisaltoViiteExportDto sisalto;
 }

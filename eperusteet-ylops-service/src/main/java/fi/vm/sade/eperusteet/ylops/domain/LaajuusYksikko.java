@@ -5,5 +5,6 @@ public enum LaajuusYksikko {
     OSAAMISPISTE,
     KURSSI,
     OPINTOPISTE,
-    TUNTI
+    TUNTI,
+    OPETUSTUNTI
 }
