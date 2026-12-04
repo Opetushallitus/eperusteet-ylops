@@ -1,5 +1,6 @@
 package fi.vm.sade.eperusteet.ylops.config;
 
+import jakarta.annotation.PreDestroy;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -36,6 +37,15 @@ import jakarta.persistence.EntityManagerFactory;
 
 @Configuration
 public class MvcConfiguration implements WebMvcConfigurer {
+
+    private ThreadPoolTaskExecutor asyncSupportExecutor;
+
+    @PreDestroy
+    public void shutdownAsyncSupportExecutor() {
+        if (asyncSupportExecutor != null) {
+            asyncSupportExecutor.shutdown();
+        }
+    }
 
     @Autowired
     EntityManagerFactory emf;
@@ -105,6 +115,7 @@ public class MvcConfiguration implements WebMvcConfigurer {
         executor.setQueueCapacity(20);
         executor.setThreadFactory(new CustomizableThreadFactory("AsyncThreadFactory-"));
         executor.afterPropertiesSet();
+        asyncSupportExecutor = executor;
 
         configurer.setTaskExecutor(executor).setDefaultTimeout(120000);
     }

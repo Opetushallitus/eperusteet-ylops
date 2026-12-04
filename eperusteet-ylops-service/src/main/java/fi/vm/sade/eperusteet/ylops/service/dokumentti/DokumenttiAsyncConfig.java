@@ -1,5 +1,6 @@
 package fi.vm.sade.eperusteet.ylops.service.dokumentti;
 
+import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executor;
 
 import org.slf4j.Logger;
@@ -17,6 +18,15 @@ import org.springframework.security.task.DelegatingSecurityContextAsyncTaskExecu
 @EnableAsync
 @Profile("!docker")
 public class DokumenttiAsyncConfig implements AsyncConfigurer {
+
+    private ThreadPoolTaskExecutor docExecutor;
+
+    @PreDestroy
+    public void shutdownDocExecutor() {
+        if (docExecutor != null) {
+            docExecutor.shutdown();
+        }
+    }
     private final Logger LOG = LoggerFactory.getLogger(DokumenttiAsyncConfig.class);
 
     @Override
@@ -28,6 +38,7 @@ public class DokumenttiAsyncConfig implements AsyncConfigurer {
         executor.setMaxPoolSize(1);
         executor.setQueueCapacity(100);
         executor.initialize();
+        docExecutor = executor;
 
         return new DelegatingSecurityContextAsyncTaskExecutor(executor);
     }

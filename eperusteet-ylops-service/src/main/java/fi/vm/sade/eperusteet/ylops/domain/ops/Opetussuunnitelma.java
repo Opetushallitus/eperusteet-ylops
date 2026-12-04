@@ -399,7 +399,9 @@ public class Opetussuunnitelma extends AbstractAuditedEntity
     }
 
     public KoulutustyyppiToteutus getToteutus() {
-        if (koulutustyyppi == null || koulutustyyppi.isYksinkertainen()) {
+        if (KoulutusTyyppi.TPO.equals(koulutustyyppi) && KoulutustyyppiToteutus.TPO2026.equals(toteutus)) {
+            return KoulutustyyppiToteutus.TPO2026;
+        } else if (koulutustyyppi == null || koulutustyyppi.isYksinkertainen()) {
             return KoulutustyyppiToteutus.YKSINKERTAINEN;
         } else if (KoulutusTyyppi.PERUSOPETUS.equals(koulutustyyppi)) {
             return KoulutustyyppiToteutus.PERUSOPETUS;

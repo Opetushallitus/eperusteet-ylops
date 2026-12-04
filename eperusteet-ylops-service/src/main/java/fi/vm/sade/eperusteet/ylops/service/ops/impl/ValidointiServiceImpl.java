@@ -15,7 +15,10 @@ import fi.vm.sade.eperusteet.ylops.domain.oppiaine.Oppiaineenvuosiluokkakokonais
 import fi.vm.sade.eperusteet.ylops.domain.ops.Opetussuunnitelma;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsOppiaine;
 import fi.vm.sade.eperusteet.ylops.domain.ops.OpsVuosiluokkakokonaisuus;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoTyyppi;
+import fi.vm.sade.eperusteet.ylops.domain.sisalto.SisaltoViite;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Tekstiosa;
+import fi.vm.sade.eperusteet.ylops.domain.tpo.TaiteenOpintokokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.vuosiluokkakokonaisuus.Vuosiluokkakokonaisuus;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.Kieli;
 import fi.vm.sade.eperusteet.ylops.domain.teksti.LokalisoituTeksti;
@@ -34,11 +37,14 @@ import fi.vm.sade.eperusteet.ylops.dto.navigation.NavigationType;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.PerusteDto;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.lops2019.oppiaineet.Lops2019OppiaineKaikkiDto;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.lops2019.oppiaineet.moduuli.Lops2019ModuuliDto;
+import fi.vm.sade.eperusteet.ylops.dto.peruste.tpo.TpoPerusteenTaiteenalaVaiheDto;
 import fi.vm.sade.eperusteet.ylops.dto.teksti.LokalisoituTekstiDto;
+import fi.vm.sade.eperusteet.ylops.dto.tpo.TaiteenOpintokokonaisuusKevytDto;
 import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OpintojaksoRepository;
 import fi.vm.sade.eperusteet.ylops.repository.lops2019.Lops2019OppiaineRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.JulkaisuRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.OpetussuunnitelmaRepository;
+import fi.vm.sade.eperusteet.ylops.repository.sisalto.SisaltoViiteRepository;
 import fi.vm.sade.eperusteet.ylops.service.exception.BusinessRuleViolationException;
 import fi.vm.sade.eperusteet.ylops.service.external.EperusteetService;
 import fi.vm.sade.eperusteet.ylops.service.external.KoodistoService;
@@ -47,6 +53,7 @@ import fi.vm.sade.eperusteet.ylops.service.lops2019.Lops2019OppiaineService;
 import fi.vm.sade.eperusteet.ylops.service.lops2019.Lops2019Service;
 import fi.vm.sade.eperusteet.ylops.service.mapping.DtoMapper;
 import fi.vm.sade.eperusteet.ylops.service.ops.ValidointiService;
+import fi.vm.sade.eperusteet.ylops.service.tpo.TaiteenperusopetusService;
 import fi.vm.sade.eperusteet.ylops.service.util.KoodiValidator;
 import fi.vm.sade.eperusteet.ylops.service.util.Validointi;
 import lombok.extern.slf4j.Slf4j;
@@ -100,10 +107,16 @@ public class ValidointiServiceImpl implements ValidointiService {
     private DtoMapper mapper;
 
     @Autowired
+    private SisaltoViiteRepository sisaltoViiteRepository;
+
+    @Autowired
     private KoodistoService koodistoService;
 
     @Autowired
     private JulkaisuRepository julkaisuRepository;
+
+    @Autowired
+    private TaiteenperusopetusService taiteenperusopetusService;
 
     private Opetussuunnitelma getOpetussuunnitelma(Long opsId) {
         Opetussuunnitelma ops = opetussuunnitelmaRepository.findOne(opsId);
@@ -186,7 +199,76 @@ public class ValidointiServiceImpl implements ValidointiService {
                     .forEach(oa -> validoiOppiaine(validointi, ops, oa, julkaisukielet));
         }
 
+        if (KoulutustyyppiToteutus.TPO2026.equals(ops.getToteutus())) {
+            validoiTaiteenalanVaiheidenLaajuudet(ops, validointi);
+            validoiTaiteenOpintokokonaisuudet(ops, julkaisukielet, validointi);
+        }
+
         return Collections.singletonList(validointi);
+    }
+
+    private void validoiTaiteenOpintokokonaisuudet(Opetussuunnitelma ops, Set<Kieli> julkaisukielet, Validointi validointi) {
+        SisaltoViite root = sisaltoViiteRepository.findRoot(ops.getId());
+        if (root == null) {
+            return;
+        }
+
+        root.alipuu()
+                .filter(solmu -> solmu.getTyyppi() == SisaltoTyyppi.TAITEEN_OPINTOKOKONAISUUS)
+                .forEach(solmu -> {
+                    SisaltoViite vaihe = solmu.getYlin(SisaltoTyyppi.TAITEENALAN_VAIHE);
+                    if (vaihe != null && vaihe.isPiilotettu()) {
+                        return;
+                    }
+
+                    SisaltoViite taiteenala = solmu.getYlin(SisaltoTyyppi.TAITEENALA);
+                    TaiteenOpintokokonaisuus opintokokonaisuus = solmu.getOpintokokonaisuus();
+                    NavigationNodeDto node = NavigationNodeDto.of(
+                                    NavigationType.taiteenopintokokonaisuus,
+                                    mapper.map(opintokokonaisuus.getNimi(), LokalisoituTekstiDto.class),
+                                    solmu.getId())
+                            .meta("taiteenalaId", taiteenala != null ? taiteenala.getId() : null)
+                            .meta("vaiheId", vaihe != null ? vaihe.getId() : null);
+
+                    validoiLokalisoituTeksti("nimi-oltava-kaikilla-julkaisukielilla", validointi, julkaisukielet, opintokokonaisuus.getNimi(), node);
+                    if (opintokokonaisuus.getKuvaus() != null) {
+                        validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKuvaus(), node);
+                    }
+                    if (opintokokonaisuus.getKeskeisetSisallot() != null) {
+                        validoiLokalisoituTeksti(validointi, julkaisukielet, opintokokonaisuus.getKeskeisetSisallot(), node);
+                    }
+                });
+    }
+
+    private void validoiTaiteenalanVaiheidenLaajuudet(Opetussuunnitelma ops, Validointi validointi) {
+        Map<Long, TpoPerusteenTaiteenalaVaiheDto> perusteVaiheet = taiteenperusopetusService.getPerusteTaiteenalat(ops.getId()).stream()
+                .flatMap(taiteenala -> Optional.ofNullable(taiteenala.getVaiheet()).orElse(Collections.emptyList()).stream())
+                .filter(vaihe -> vaihe.getId() != null)
+                .collect(Collectors.toMap(TpoPerusteenTaiteenalaVaiheDto::getId, Function.identity(), (a, b) -> a));
+
+        taiteenperusopetusService.getTaiteenalat(ops.getId()).forEach(taiteenala -> taiteenala.getVaiheet().stream()
+                .filter(vaihe -> !vaihe.isPiilotettu())
+                .forEach(vaihe -> {
+                    TpoPerusteenTaiteenalaVaiheDto perusteVaihe = perusteVaiheet.get(vaihe.getPerusteenTaiteenalaVaiheId());
+                    if (perusteVaihe == null || perusteVaihe.getLaajuus() == null) {
+                        return;
+                    }
+
+                    long vaiheenLaajuus = perusteVaihe.getLaajuus();
+                    long opintokokonaisuuksienLaajuus = vaihe.getOpintokokonaisuudet().stream()
+                            .map(TaiteenOpintokokonaisuusKevytDto::getLaajuus)
+                            .filter(Objects::nonNull)
+                            .mapToLong(Long::longValue)
+                            .sum();
+
+                    NavigationNodeDto vaiheNode = NavigationNodeDto.of(NavigationType.taiteenalanvaihe, vaihe.getNimi(), vaihe.getId())
+                            .meta("taiteenalaId", taiteenala.getId());
+
+                    validoiVirhe(validointi, "opintokokonaisuuksien-laajuus-ylittaa-taiteenalan-vaiheen-laajuuden", vaiheNode,
+                            opintokokonaisuuksienLaajuus > vaiheenLaajuus);
+                    validoiHuomio(validointi, "opintokokonaisuuksien-laajuus-alittaa-taiteenalan-vaiheen-laajuuden", vaiheNode,
+                            opintokokonaisuuksienLaajuus < vaiheenLaajuus);
+                }));
     }
 
     private void validoiOppiaine(Validointi validointi, Opetussuunnitelma opetussuunnitelma, Oppiaine oa, Set<Kieli> kielet) {
@@ -517,6 +599,11 @@ public class ValidointiServiceImpl implements ValidointiService {
     private void validoiHuomautus(Validointi validointi, String kuvaus, NavigationNodeDto navigationNodeDto, boolean failed) {
         Optional<Validointi.Virhe> validoitu = validoi(kuvaus, navigationNodeDto, failed);
         validoitu.ifPresent(validointi::addHuomautus);
+    }
+
+    private void validoiHuomio(Validointi validointi, String kuvaus, NavigationNodeDto navigationNodeDto, boolean failed) {
+        Optional<Validointi.Virhe> validoitu = validoi(kuvaus, navigationNodeDto, failed);
+        validoitu.ifPresent(validointi::addHuomio);
     }
 
     private Optional<Validointi.Virhe> validoi(String kuvaus, NavigationNodeDto navigationNodeDto, boolean failed) {
