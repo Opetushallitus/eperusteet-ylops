@@ -9,6 +9,8 @@ import fi.vm.sade.eperusteet.ylops.domain.lops2019.PoistetunTyyppi;
 import fi.vm.sade.eperusteet.ylops.domain.ops.Opetussuunnitelma;
 import fi.vm.sade.eperusteet.ylops.dto.KoodiDto;
 import fi.vm.sade.eperusteet.ylops.dto.RevisionDto;
+import fi.vm.sade.eperusteet.ylops.dto.koodisto.KoodistoKoodiDto;
+import fi.vm.sade.eperusteet.ylops.dto.koodisto.KoodistoUriArvo;
 import fi.vm.sade.eperusteet.ylops.dto.lops2019.Lops2019OpintojaksoBaseDto;
 import fi.vm.sade.eperusteet.ylops.dto.lops2019.Lops2019OpintojaksoDto;
 import fi.vm.sade.eperusteet.ylops.dto.lops2019.Lops2019OpintojaksoPerusteDto;
@@ -26,6 +28,7 @@ import fi.vm.sade.eperusteet.ylops.repository.lops2019.PoistetutRepository;
 import fi.vm.sade.eperusteet.ylops.repository.ops.OpetussuunnitelmaRepository;
 import fi.vm.sade.eperusteet.ylops.service.exception.BusinessRuleViolationException;
 import fi.vm.sade.eperusteet.ylops.service.external.KayttajanTietoService;
+import fi.vm.sade.eperusteet.ylops.service.external.KoodistoService;
 import fi.vm.sade.eperusteet.ylops.service.lops2019.Lops2019OpintojaksoService;
 import fi.vm.sade.eperusteet.ylops.service.lops2019.Lops2019OppiaineService;
 import fi.vm.sade.eperusteet.ylops.service.lops2019.Lops2019Service;
@@ -36,15 +39,20 @@ import fi.vm.sade.eperusteet.ylops.service.ops.PoistoService;
 import fi.vm.sade.eperusteet.ylops.service.ops.ValidointiService;
 import fi.vm.sade.eperusteet.ylops.service.util.UpdateWrapperDto;
 import org.apache.commons.collections.CollectionUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -53,6 +61,8 @@ import java.util.stream.Stream;
 @Service
 @Transactional
 public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(Lops2019OpintojaksoServiceImpl.class);
 
     @Autowired
     private Lops2019OppiaineRepository oppiaineRepository;
@@ -77,6 +87,9 @@ public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoServic
 
     @Autowired
     private KayttajanTietoService kayttajanTietoService;
+
+    @Autowired
+    private KoodistoService koodistoService;
 
     @Autowired
     private PoistetutRepository poistetutRepository;
@@ -211,6 +224,30 @@ public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoServic
                 .collect(Collectors.toList());
     }
 
+    private void taydennaModuulienNimet(Lops2019OpintojaksoDto opintojakso) {
+        if (CollectionUtils.isEmpty(opintojakso.getModuulit())) {
+            return;
+        }
+
+        List<KoodistoKoodiDto> koodit;
+        try {
+            koodit = koodistoService.getAll(KoodistoUriArvo.MODUULIKOODISTOLOPS2021);
+        } catch (RestClientException e) {
+            LOG.warn("Moduulien nimien haku koodistosta epäonnistui", e);
+            return;
+        }
+
+        Map<String, KoodistoKoodiDto> kooditUriin = new HashMap<>();
+        koodit.forEach(koodi -> kooditUriin.putIfAbsent(koodi.getKoodiUri(), koodi));
+        for (Lops2019OpintojaksonModuuliDto moduuli : opintojakso.getModuulit()) {
+            KoodistoKoodiDto koodi = kooditUriin.get(moduuli.getKoodiUri());
+            if (koodi != null) {
+                moduuli.setNimi(koodi.getNimi());
+                moduuli.setKoodiArvo(koodi.getKoodiArvo());
+            }
+        }
+    }
+
     @Override
     public Lops2019OpintojaksoDto getOne(Long opsId, Long opintojaksoId) {
         Lops2019Opintojakso opintojakso = getOpintojakso(opsId, opintojaksoId);
@@ -221,6 +258,7 @@ public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoServic
                 paikallinenOpintojakso.setLaajuus(getOpintojaksonLaajuus(opsId, paikallinenOpintojakso));
             });
         }
+        taydennaModuulienNimet(result);
         return result;
     }
 
@@ -239,6 +277,7 @@ public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoServic
                 paikallinenOpintojakso.setLaajuus(getOpintojaksonLaajuus(ops.getId(), paikallinenOpintojakso));
             });
         }
+        taydennaModuulienNimet(result);
         return result;
     }
 
@@ -408,7 +447,9 @@ public class Lops2019OpintojaksoServiceImpl implements Lops2019OpintojaksoServic
     public Lops2019OpintojaksoDto getVersion(Long opsId, Long opintojaksoId, Integer versio) {
         getOpintojakso(opsId, opintojaksoId);
         Lops2019Opintojakso revision = opintojaksoRepository.findRevision(opintojaksoId, versio);
-        return mapper.map(revision, Lops2019OpintojaksoDto.class);
+        Lops2019OpintojaksoDto result = mapper.map(revision, Lops2019OpintojaksoDto.class);
+        taydennaModuulienNimet(result);
+        return result;
     }
 
     @Override
