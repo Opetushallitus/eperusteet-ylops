@@ -20,7 +20,7 @@
 
     <cache alias="koodistot">
         <expiry>
-            <ttl unit="seconds">600</ttl>
+            <ttl unit="seconds">3600</ttl>
         </expiry>
 
         <resources>
