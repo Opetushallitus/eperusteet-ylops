@@ -10,5 +10,7 @@ import lombok.*;
 @Builder
 public class Lops2019OpintojaksonModuuliDto {
     private String koodiUri;
+    private String koodiArvo;
+    private LokalisoituTekstiDto nimi;
     private LokalisoituTekstiDto kuvaus;
 }

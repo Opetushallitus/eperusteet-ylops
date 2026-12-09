@@ -41,6 +41,7 @@ import fi.vm.sade.eperusteet.ylops.service.ops.OpetussuunnitelmaService;
 import fi.vm.sade.eperusteet.ylops.service.ops.PoistoService;
 import fi.vm.sade.eperusteet.ylops.service.ops.ValidointiService;
 import fi.vm.sade.eperusteet.ylops.service.util.UpdateWrapperDto;
+import fi.vm.sade.eperusteet.ylops.service.util.Validointi;
 import fi.vm.sade.eperusteet.ylops.test.AbstractIntegrationTest;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -209,6 +210,50 @@ public class Lops2019ServiceIT extends AbstractIntegrationTest {
         List<Lops2019OpintojaksoDto> opintojaksot = opintojaksoService.getAll(ops.getId(), Lops2019OpintojaksoDto.class);
         assertThat(opintojaksot.size()).isEqualTo(1);
         assertThat(opintojaksot.get(0).getId()).isEqualTo(opintojaksoDto.getId());
+    }
+
+    @Test
+    public void testPerusteestaPoistuneenModuulinJulkaisuvalidointi() {
+        Long opsId = createLukioOpetussuunnitelma().getId();
+        Lops2019OpintojaksonModuuliDto perusteenModuuli = Lops2019OpintojaksonModuuliDto.builder()
+                .koodiUri("moduulit_maa3")
+                .build();
+        Lops2019OpintojaksoDto opintojakso = Lops2019OpintojaksoDto.builder()
+                .oppiaineet(Collections.singleton(Lops2019OpintojaksonOppiaineDto.builder().koodi("oppiaineet_maa").build()))
+                .moduuli(perusteenModuuli)
+                .build();
+        opintojakso.setNimi(LokalisoituTekstiDto.of("Geometria"));
+        opintojakso.setKoodi("GE1");
+        opintojakso = opintojaksoService.addOpintojakso(opsId, opintojakso);
+        Long opintojaksoId = opintojakso.getId();
+
+        Lops2019OpintojaksonModuuliDto poistunutModuuli = Lops2019OpintojaksonModuuliDto.builder()
+                .koodiUri("moduulit_poistunut")
+                .build();
+        UpdateWrapperDto<Lops2019OpintojaksoDto> update = new UpdateWrapperDto<>();
+        update.setData(opintojakso);
+        opintojakso.setModuulit(Arrays.asList(perusteenModuuli, poistunutModuuli));
+        opintojaksoService.updateOpintojakso(opsId, opintojaksoId, update);
+
+        assertThatThrownBy(() -> opintojaksoService.getOpintojaksonPeruste(opsId, opintojaksoId))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("perusteen-moduulia-ei-olemassa");
+
+        assertThat(validointiService.validoiOpetussuunnitelma(opsId))
+                .flatExtracting(Validointi::getVirheet)
+                .anyMatch(virhe -> virhe.getKuvaus().equals("perusteen-moduulia-ei-olemassa")
+                        && virhe.getNavigationNode().getId().equals(opintojaksoId));
+
+        opintojakso.setModuulit(Collections.singletonList(perusteenModuuli));
+        opintojaksoService.updateOpintojakso(opsId, opintojaksoId, update);
+
+        assertThat(opintojaksoService.getOpintojaksonPeruste(opsId, opintojaksoId).getModuulit())
+                .extracting(moduuli -> moduuli.getKoodi().getUri())
+                .containsExactly(perusteenModuuli.getKoodiUri());
+        assertThat(validointiService.validoiOpetussuunnitelma(opsId))
+                .flatExtracting(Validointi::getVirheet)
+                .extracting(Validointi.Virhe::getKuvaus)
+                .doesNotContain("perusteen-moduulia-ei-olemassa");
     }
 
     @Test

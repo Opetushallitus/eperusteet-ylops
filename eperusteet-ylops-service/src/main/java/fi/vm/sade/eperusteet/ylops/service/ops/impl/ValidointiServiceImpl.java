@@ -65,7 +65,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static fi.vm.sade.eperusteet.ylops.service.util.Nulls.assertExists;
@@ -437,13 +436,14 @@ public class ValidointiServiceImpl implements ValidointiService {
         List<Validointi> validoinnit = new ArrayList<>();
 
         List<Lops2019OpintojaksoDto> opintojaksot = opintojaksoService.getAllTuodut(opsId, Lops2019OpintojaksoDto.class);
-        List<Lops2019ModuuliDto> moduulit = haeValidoitavatModuulit(opsId);
-        Map<String, Lops2019ModuuliDto> moduulitMap = moduulit.stream().collect(Collectors.toMap(m -> m.getKoodi().getUri(), Function.identity()));
-        Map<String, List<Lops2019OpintojaksoDto>> liitokset = lops2019Service.getModuuliToOpintojaksoMap(opintojaksot);
+        List<Lops2019ModuuliDto> perusteenModuulit = lops2019Service.getPerusteModuulit(opsId);
+        Map<String, Boolean> moduulienPakollisuus = perusteenModuulit.stream()
+                .collect(Collectors.toMap(m -> m.getKoodi().getUri(), Lops2019ModuuliDto::isPakollinen, (ensimmainen, toinen) -> ensimmainen));
 
         if (!ops.isAinepainoitteinen()) {
             Validointi validointi = new Validointi(ValidationCategory.MODUULI);
-
+            Map<String, List<Lops2019OpintojaksoDto>> liitokset = lops2019Service.getModuuliToOpintojaksoMap(opintojaksot);
+            List<Lops2019ModuuliDto> moduulit = haeValidoitavatModuulit(opsId, perusteenModuulit);
             moduulit.forEach(moduuli -> {
                 List<Lops2019OpintojaksoDto> moduulinOpintojaksot = liitokset.getOrDefault(
                         moduuli.getKoodi().getUri(),
@@ -455,8 +455,8 @@ public class ValidointiServiceImpl implements ValidointiService {
                 // - Pakollinen moduuli vähintään yhdessä opintojaksossa missä on vain muita saman oppiaineen pakollisia
                 validoiHuomautus(validointi, "pakollinen-moduuli-mahdollista-suorittaa-erillaan", moduuliNavigationNode(moduuli), moduulinOpintojaksot.stream()
                         .anyMatch(oj -> oj.getOppiaineet().size() == 1
-                                && oj.getModuulit().stream().anyMatch(ojm -> !moduulitMap.get(ojm.getKoodiUri()).isPakollinen())
-                                && oj.getModuulit().stream().anyMatch(ojm -> moduulitMap.get(ojm.getKoodiUri()).isPakollinen())
+                                && oj.getModuulit().stream().anyMatch(ojm -> Boolean.FALSE.equals(moduulienPakollisuus.get(ojm.getKoodiUri())))
+                                && oj.getModuulit().stream().anyMatch(ojm -> Boolean.TRUE.equals(moduulienPakollisuus.get(ojm.getKoodiUri())))
                         ));
             });
 
@@ -478,6 +478,8 @@ public class ValidointiServiceImpl implements ValidointiService {
                 validoiVirhe(validointi, "nimi-oltava-kaikilla-julkaisukielilla", ojNavigationNode, oj.getNimi() == null || !oj.getNimi().hasKielet(ops.getJulkaisukielet()));
                 validoiHuomautus(validointi, "kuvausta-ei-ole-kirjoitettu-kaikilla-julkaisukielilla", ojNavigationNode, oj.getKuvaus() == null || !oj.getKuvaus().hasKielet(ops.getJulkaisukielet()));
                 validoiVirhe(validointi, "opintojakson-laajuus-vahintaan-1", ojNavigationNode, oj.getLaajuus() < 1L);
+                validoiVirhe(validointi, "perusteen-moduulia-ei-olemassa", ojNavigationNode,
+                        oj.getModuulit().stream().anyMatch(ojm -> !moduulienPakollisuus.containsKey(ojm.getKoodiUri())));
             });
 
             validoinnit.add(validointi);
@@ -536,7 +538,7 @@ public class ValidointiServiceImpl implements ValidointiService {
                 .meta("oppiaine", Long.valueOf(Optional.ofNullable(moduuli.getOppiaine()).orElse(Reference.of(0L)).getId()));
     }
 
-    private List<Lops2019ModuuliDto> haeValidoitavatModuulit(Long opsId) {
+    private List<Lops2019ModuuliDto> haeValidoitavatModuulit(Long opsId, List<Lops2019ModuuliDto> perusteenModuulit) {
         List<Lops2019OppiaineKaikkiDto> oppiaineetAndOppimaarat = lops2019Service.getPerusteOppiaineetAndOppimaarat(opsId);
         oppiaineetAndOppimaarat.addAll(oppiaineetAndOppimaarat.stream().map(oppiaine -> oppiaine.getOppimaarat()).flatMap(Collection::stream).collect(Collectors.toList()));
         List<KoodistoKoodiDto> opintojaksottomatOppiaineetKoodit = koodistoService.getAll("opsvalidointiopintojaksottomatoppiaineet");
@@ -548,7 +550,7 @@ public class ValidointiServiceImpl implements ValidointiService {
         }
 
         List<String> moduuliKoodiUrit = oppiaineetAndOppimaarat.stream().flatMap(oppiaine -> oppiaine.getModuulit().stream()).map(moduuli -> moduuli.getKoodi().getUri()).collect(Collectors.toList());
-        return lops2019Service.getPerusteModuulit(opsId).stream().filter(moduuli -> moduuliKoodiUrit.contains((moduuli.getKoodi().getUri()))).collect(Collectors.toList());
+        return perusteenModuulit.stream().filter(moduuli -> moduuliKoodiUrit.contains((moduuli.getKoodi().getUri()))).collect(Collectors.toList());
     }
 
     @Override

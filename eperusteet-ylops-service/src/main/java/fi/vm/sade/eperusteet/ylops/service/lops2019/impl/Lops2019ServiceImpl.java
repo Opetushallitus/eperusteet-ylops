@@ -172,7 +172,7 @@ public class Lops2019ServiceImpl implements Lops2019Service {
         return moduulit.stream()
             .filter((moduuli) -> Objects.equals(moduuliId, moduuli.getId()))
             .findFirst()
-            .orElseThrow(() -> new BusinessRuleViolationException("moduulia-ei-loytynyt"));
+            .orElseThrow(() -> new BusinessRuleViolationException("perusteen-moduulia-ei-olemassa"));
     }
 
     @Override
@@ -186,7 +186,7 @@ public class Lops2019ServiceImpl implements Lops2019Service {
     public Lops2019ModuuliDto getPerusteModuuli(Long opsId, String koodiUri) {
         return getPerusteModuulitImpl(opsId, Collections.singleton(koodiUri)).stream()
                 .findFirst()
-                .orElseThrow(() -> new BusinessRuleViolationException("moduulia-ei-loytynyt"));
+                .orElseThrow(() -> new BusinessRuleViolationException("perusteen-moduulia-ei-olemassa"));
     }
 
     @Override

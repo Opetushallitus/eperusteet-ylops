@@ -9018,6 +9018,44 @@
         }
       }
     },
+    "/api/external/opetussuunnitelma/{opetussuunnitelmaId}/v{julkaisuRevisio}" : {
+      "get" : {
+        "tags" : [ "Julkinen" ],
+        "summary" : "Opetussuunnitelman tietyn julkaisuversion tietojen haku",
+        "operationId" : "getExternalOpetussuunnitelmaJulkaisuRevisio",
+        "parameters" : [ {
+          "name" : "opetussuunnitelmaId",
+          "in" : "path",
+          "description" : "Opetussuunnitelman id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "julkaisuRevisio",
+          "in" : "path",
+          "description" : "Opetussuunnitelman julkaisun revisio",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json;charset=UTF-8" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpetussuunnitelmaExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/external/opetussuunnitelma/{id}/peruste" : {
       "get" : {
         "tags" : [ "Julkinen" ],
@@ -9771,6 +9809,12 @@
             }
           },
           "soveltavaKurssiKuvaus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "kielikasvatus" : {
             "type" : "object",
             "additionalProperties" : {
               "type" : "string"
@@ -11790,6 +11834,15 @@
           "koodiUri" : {
             "type" : "string"
           },
+          "koodiArvo" : {
+            "type" : "string"
+          },
+          "nimi" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
           "kuvaus" : {
             "type" : "object",
             "additionalProperties" : {
@@ -11911,6 +11964,9 @@
       "Part" : {
         "type" : "object",
         "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
           },
@@ -11920,9 +11976,6 @@
           },
           "inputStream" : {
             "type" : "object"
-          },
-          "contentType" : {
-            "type" : "string"
           },
           "headerNames" : {
             "type" : "array",
@@ -13289,6 +13342,12 @@
           },
           "perusteenOsa" : {
             "$ref" : "#/components/schemas/LukioPerusteenOsaDto"
+          },
+          "lapset" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LukioPerusteTekstikappaleViiteDto"
+            }
           }
         }
       },
@@ -13668,6 +13727,12 @@
             }
           },
           "soveltavaKurssiKuvaus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "kielikasvatus" : {
             "type" : "object",
             "additionalProperties" : {
               "type" : "string"
@@ -15273,6 +15338,11 @@
           },
           "tekstit" : {
             "$ref" : "#/components/schemas/Puu"
+          },
+          "julkaisuRevisio" : {
+            "type" : "integer",
+            "description" : "Palautetun opetussuunnitelman julkaisun versionumero. Kenttä puuttuu, jos palautettu sisältö ei ole julkaisu (esim. esikatselu).",
+            "format" : "int32"
           }
         },
         "description" : "Julkaistun opetussuunnitelman sisältö julkiseen rajapintaan."
@@ -15576,9 +15646,6 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          },
           "paged" : {
             "type" : "boolean"
           },
@@ -15589,6 +15656,9 @@
           "pageSize" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
           },
           "unpaged" : {
             "type" : "boolean"
