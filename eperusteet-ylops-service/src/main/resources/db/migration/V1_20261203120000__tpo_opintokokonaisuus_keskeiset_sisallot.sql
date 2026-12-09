@@ -1,0 +1,3 @@
+alter table tpo_opintokokonaisuus rename column osaamisenArviointi_id to keskeisetSisallot_id;
+alter table tpo_opintokokonaisuus_AUD rename column osaamisenArviointi_id to keskeisetSisallot_id;
+alter table tpo_opintokokonaisuus rename constraint FK_tpo_opintokokonaisuus_arviointi to FK_tpo_opintokokonaisuus_keskeiset_sisallot;

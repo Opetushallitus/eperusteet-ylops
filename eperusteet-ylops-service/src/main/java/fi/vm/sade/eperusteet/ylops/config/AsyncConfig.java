@@ -1,5 +1,6 @@
 package fi.vm.sade.eperusteet.ylops.config;
 
+import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executor;
 
 import org.springframework.context.annotation.Bean;
@@ -14,10 +15,20 @@ import org.springframework.security.task.DelegatingSecurityContextAsyncTaskExecu
 @Profile("!test & !docker")
 public class AsyncConfig  {
 
+    private ThreadPoolTaskExecutor julkaisuExecutor;
+
+    @PreDestroy
+    public void shutdownJulkaisuExecutor() {
+        if (julkaisuExecutor != null) {
+            julkaisuExecutor.shutdown();
+        }
+    }
+
     @Bean(name = "julkaisuTaskExecutor")
     public Executor julkaisuTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.initialize();
+        julkaisuExecutor = executor;
 
         return new DelegatingSecurityContextAsyncTaskExecutor(executor);
     }
