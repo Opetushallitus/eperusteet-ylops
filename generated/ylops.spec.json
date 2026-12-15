@@ -13223,6 +13223,9 @@
       "Part" : {
         "type" : "object",
         "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
           },
@@ -13233,7 +13236,7 @@
           "inputStream" : {
             "type" : "object"
           },
-          "contentType" : {
+          "submittedFileName" : {
             "type" : "string"
           },
           "headerNames" : {
@@ -13241,9 +13244,6 @@
             "items" : {
               "type" : "string"
             }
-          },
-          "submittedFileName" : {
-            "type" : "string"
           }
         }
       },
