@@ -1,6 +1,7 @@
 package fi.vm.sade.eperusteet.ylops.dto.peruste;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import fi.vm.sade.eperusteet.ylops.domain.KoulutustyyppiToteutus;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.lops2019.Lops2019SisaltoDto;
 import fi.vm.sade.eperusteet.ylops.dto.peruste.lukio.LukiokoulutuksenPerusteenSisaltoDto;
 import fi.vm.sade.eperusteet.ylops.service.external.impl.perustedto.PerusteVersionDto;
@@ -34,7 +35,9 @@ public class PerusteDto extends PerusteBaseDto {
         }
 
         if (getTpo() != null) {
-            return getTpo().getSisalto();
+            return KoulutustyyppiToteutus.TPO2026.equals(getToteutus())
+                    ? getTpo().getTekstiKappaleViiteSisalto()
+                    : getTpo().getKaikkiTekstiKappaleViitteina();
         }
 
         if (getAipe() != null) {
@@ -47,4 +50,13 @@ public class PerusteDto extends PerusteBaseDto {
 
         return null;
     }
+
+    @JsonIgnore
+    public TekstiKappaleViiteDto getSisallotTekstikappaleViitteina() {
+      if (getTpo() != null && KoulutustyyppiToteutus.TPO2026.equals(getToteutus())) {
+          return getTpo().getSisallotTekstikappaleViitteina();
+      }
+
+      return getTekstiKappaleViiteSisalto();
+  }
 }

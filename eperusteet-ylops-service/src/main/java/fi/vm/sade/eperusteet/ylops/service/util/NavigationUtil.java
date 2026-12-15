@@ -19,7 +19,10 @@ public class NavigationUtil {
       NavigationType.uusi_tekstikappale, 
       NavigationType.uusi_opintojakso, 
       NavigationType.uusi_oppimaara,
-      NavigationType.uusi_paikallinen_oppiaine
+      NavigationType.uusi_paikallinen_oppiaine,
+      NavigationType.uusi_taiteenala,
+      NavigationType.uusi_opintokokonaisuus,
+      NavigationType.uusi_tpo_tekstikappale
     );
 
     public static NavigationNodeDto initPublic() {

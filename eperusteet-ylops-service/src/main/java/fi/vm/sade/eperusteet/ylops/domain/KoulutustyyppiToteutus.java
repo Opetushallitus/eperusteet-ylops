@@ -11,6 +11,7 @@ public enum KoulutustyyppiToteutus {
     YKSINKERTAINEN("yksinkertainen"), // Sisältää ainoastaan tekstikappaleita
     PERUSOPETUS("perusopetus"),
     TPO("taiteenperusopetus"),
+    TPO2026("taiteenperusopetus2026"),
     LOPS("lops"),
     LOPS2019("lops2019"),
     AIPE("aipe");

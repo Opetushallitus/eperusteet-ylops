@@ -1,5 +1,6 @@
 package fi.vm.sade.eperusteet.ylops.config;
 
+import jakarta.annotation.PreDestroy;
 import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Locale;
@@ -54,6 +55,15 @@ import jakarta.persistence.EntityManager;
 })
 public class DefaultConfigs {
 
+    private ThreadPoolTaskExecutor taskExecutorDelegate;
+
+    @PreDestroy
+    public void shutdownTaskExecutorDelegate() {
+        if (taskExecutorDelegate != null) {
+            taskExecutorDelegate.shutdown();
+        }
+    }
+
     @Autowired
     private DataSource dataSource;
 
@@ -64,6 +74,7 @@ public class DefaultConfigs {
         executor.setMaxPoolSize(10);
         executor.setQueueCapacity(50);
         executor.initialize();
+        taskExecutorDelegate = executor;
 
         return new DelegatingSecurityContextAsyncTaskExecutor(executor);
     }
